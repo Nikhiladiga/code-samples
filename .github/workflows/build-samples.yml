@@ -1,0 +1,198 @@
+# Builds every sample in this repository so that breakages (dependency releases,
+# toolchain updates, registry changes) are caught early, not by readers.
+# The Swift sample is not built: hosted macOS runners are often unavailable, which
+# fails runs even when nothing is broken.
+name: Build samples
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Daily at 04:23 UTC (off the hour, when scheduled runs are less likely to be delayed)
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+  EXPO_NO_TELEMETRY: 1
+  NEXT_TELEMETRY_DISABLED: 1
+  NG_CLI_ANALYTICS: false
+  NUXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  node:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: typesense-angular-search-bar
+            setup: cp src/environments/environment.example.ts src/environments/environment.ts
+            build: npm run build
+          - project: typesense-astro-search
+            build: npm run build
+          - project: typesense-next-search-bar
+            build: npm run build
+          - project: typesense-node-drizzle-full-text-search
+            build: npx tsc --noEmit
+          - project: typesense-node-prisma-full-text-search
+            build: npx prisma generate && npm run build
+          - project: typesense-node-sequelize-full-text-search
+            build: npm run build
+          - project: typesense-nuxt-search-bar
+            build: npm run build
+          - project: typesense-qwik-js-search
+            build: npm run build
+          - project: typesense-react-native-search-bar
+            build: npx tsc --noEmit && npx expo export --platform android --output-dir dist
+          - project: typesense-solid-js-search
+            build: npm run build
+          - project: typesense-sveltekit-search-app
+            setup: |
+              printf '%s\n' PUBLIC_TYPESENSE_API_KEY=xyz PUBLIC_TYPESENSE_HOST=localhost \
+                PUBLIC_TYPESENSE_PORT=8108 PUBLIC_TYPESENSE_PROTOCOL=http > .env
+            build: npm run check && npm test && npm run build
+          - project: typesense-vanilla-js-search
+            build: npm run build
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ matrix.project }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - if: matrix.setup
+        run: ${{ matrix.setup }}
+      - run: ${{ matrix.build }}
+
+  deno:
+    name: typesense-deno-hono-full-text-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: typesense-deno-hono-full-text-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno task check
+
+  django:
+    name: typesense-django-full-text-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: typesense_books
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: typesense-django-full-text-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: typesense-django-full-text-search/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py test
+
+  gin:
+    name: typesense-gin-full-text-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: typesense-gin-full-text-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: typesense-gin-full-text-search/go.mod
+          cache-dependency-path: typesense-gin-full-text-search/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+
+  kotlin:
+    name: typesense-kotlin-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: typesense-kotlin-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew assembleDebug testDebugUnitTest
+
+  langchain:
+    name: typesense-langchain-ai-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: typesense-langchain-ai-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: typesense-langchain-ai-search/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q app seed.py
+      # Importing the app checks that the installed dependency APIs still match the code.
+      # The key is a placeholder: no requests are made.
+      - run: python -c "import app.main"
+        env:
+          OPENAI_API_KEY: placeholder-not-used
+
+  springboot:
+    name: typesense-springboot-full-text-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: typesense-springboot-full-text-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: typesense-springboot-full-text-search/pom.xml
+      - run: ./mvnw -B -ntp verify
