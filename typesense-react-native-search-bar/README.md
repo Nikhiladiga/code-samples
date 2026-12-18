@@ -12,7 +12,7 @@ A modern search bar application built with React Native (Expo) and Typesense, fe
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+.
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `>=22.0.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Expo Go app on your mobile device or an iOS/Android simulator.
 - Basic knowledge of React Native.
@@ -29,8 +29,10 @@ cd typesense-react-native-search-bar
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Set up environment variables
 

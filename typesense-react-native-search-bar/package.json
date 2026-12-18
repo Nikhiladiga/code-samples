@@ -2,6 +2,9 @@
   "name": "typesense-react-native-search-bar",
   "version": "1.0.0",
   "main": "index.ts",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -9,18 +12,18 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "expo": "~54.0.32",
-    "expo-status-bar": "~3.0.9",
+    "expo": "54.0.38",
+    "expo-status-bar": "3.0.9",
     "react": "19.1.0",
-    "react-instantsearch-core": "^7.23.2",
+    "react-instantsearch-core": "7.57.0",
     "react-native": "0.81.5",
-    "react-native-safe-area-context": "^5.6.2",
-    "react-native-svg": "^15.15.1",
-    "typesense-instantsearch-adapter": "^2.9.0"
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "15.16.2",
+    "typesense-instantsearch-adapter": "2.9.0"
   },
   "devDependencies": {
-    "@types/react": "~19.1.0",
-    "typescript": "~5.9.2"
+    "@types/react": "19.1.17",
+    "typescript": "5.9.3"
   },
   "private": true
 }

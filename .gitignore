@@ -44,8 +44,7 @@ next-env.d.ts
 # OS
 Thumbs.db
 
-# Package managers
-package-lock.json
+# Package managers (the Node.js samples use npm; package-lock.json is committed)
 yarn.lock
 pnpm-lock.yaml
 

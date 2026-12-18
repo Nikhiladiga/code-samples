@@ -24,7 +24,7 @@ A modern search bar application built with Qwik and Typesense, featuring instant
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.19.0 || >=24.0.0`
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 
 ## Quick Start
@@ -38,8 +38,10 @@ cd typesense-qwik-js-search
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Set up environment variables
 

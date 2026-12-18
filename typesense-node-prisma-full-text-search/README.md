@@ -13,7 +13,7 @@ A production-ready RESTful search API built with Node.js, Express, PostgreSQL (P
 
 ## Prerequisites
 
-- Node.js v18+ installed
+- Node.js v24 LTS installed (recommended). Supported Node.js range: `^22.12.0 || >=24.0.0`
 - Docker (for Typesense and PostgreSQL)
 - Basic knowledge of REST APIs and SQL
 
@@ -29,8 +29,10 @@ cd typesense-node-prisma-full-text-search
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Start Typesense and PostgreSQL
 
@@ -62,6 +64,12 @@ Create a `.env` file in the project root by copying `.env.example`:
 
 ```bash
 cp .env.example .env
+```
+
+`DATABASE_URL` is the PostgreSQL connection string used by Prisma Client and the Prisma CLI. The default value matches the PostgreSQL container from step 3:
+
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/typesense_books
 ```
 
 ### 5. Project Structure
@@ -104,6 +112,12 @@ npx prisma migrate dev --name init_books
 Apply migrations safely in production (e.g., during your CI/CD pipeline):
 ```bash
 npx prisma migrate deploy
+```
+
+**Generate Prisma Client:**
+The server imports the generated Prisma Client, which Prisma 7 does not generate automatically. Run this after pushing the schema or applying migrations, and again whenever `prisma/schema.prisma` changes:
+```bash
+npx prisma generate
 ```
 
 ### 7. Start the development server

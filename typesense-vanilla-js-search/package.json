@@ -3,17 +3,20 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
-    "vite": "^7.2.4"
+    "vite": "7.3.8"
   },
   "dependencies": {
-    "instantsearch.js": "^4.86.1",
-    "typesense": "^2.1.0",
-    "typesense-instantsearch-adapter": "^2.9.0"
+    "instantsearch.js": "4.125.0",
+    "typesense": "2.1.0",
+    "typesense-instantsearch-adapter": "2.9.0"
   }
 }

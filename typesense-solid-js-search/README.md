@@ -10,7 +10,7 @@ A modern search bar application built with SolidJS and Typesense, featuring inst
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+.
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^20.19.0 || >=22.12.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Basic knowledge of SolidJS.
 
@@ -26,8 +26,10 @@ cd typesense-solid-js-search
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Set up environment variables
 

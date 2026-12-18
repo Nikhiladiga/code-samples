@@ -10,7 +10,7 @@ A modern search bar application built with Angular and Typesense, featuring inst
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+.
+- Node.js 22 LTS and npm 10+. Supported Node.js range: `^22.0.0` (Angular 18 does not officially support Node.js 24 or later).
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Basic knowledge of Angular.
 
@@ -26,8 +26,10 @@ cd typesense-angular-search-bar
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Set up environment variables
 

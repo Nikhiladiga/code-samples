@@ -11,7 +11,7 @@ This application maintains PostgreSQL as the primary source of truth while keepi
 - **Cron Jobs**: Background worker keeps the database and Typesense index synchronized automatically.
 
 ## Prerequisites
-- Node.js v18+
+- Node.js v24 LTS (recommended). Supported Node.js range: `>=20.0.0`
 - Docker
 
 ## Setup & Running
@@ -36,17 +36,26 @@ docker run -d \
 
 2. **Install dependencies:**
 ```bash
-npm install
+npm ci
 ```
 
-3. **Generate and Run Migrations:**
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
+
+3. **Set up environment variables:**
+Create a `.env` file in the project root by copying `.env.example`. The default values match the containers from step 1:
+```bash
+cp .env.example .env
+```
+The app requires `DATABASE_URL`, `TYPESENSE_HOST`, `TYPESENSE_PORT`, `TYPESENSE_PROTOCOL`, `TYPESENSE_API_KEY`, and `TYPESENSE_COLLECTION`. `PORT` is optional and defaults to `3000`.
+
+4. **Generate and Run Migrations:**
 Generate Drizzle migrations from `src/db/schema.ts` and push them to the database.
 ```bash
 npx drizzle-kit generate
 npx drizzle-kit push
 ```
 
-4. **Start the application:**
+5. **Start the application:**
 ```bash
 npm run dev
 ```
