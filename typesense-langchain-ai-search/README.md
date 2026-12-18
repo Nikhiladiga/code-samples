@@ -6,7 +6,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 
 ## Tech Stack
 
-- **Python 3.10+**
+- **Python 3.11–3.13**
 - **LangChain** (for AI orchestration)
 - **Typesense** (for hybrid vector & keyword search)
 - **Chainlit** (for the real-time chat UI)
@@ -17,7 +17,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 
 ## Prerequisites
 
-- **Python 3.10+** installed
+- **Python 3.13** installed (recommended). Requires Python 3.11, 3.12, or 3.13. Chainlit does not support Python 3.14 or later yet.
 - **Docker** (to run Typesense)
 - **OpenAI API Key**
 - **Movie of the Night API Key** (RapidAPI)
@@ -39,6 +39,12 @@ Create a virtual environment and install the required Python packages:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+`requirements.txt` pins every package, including transitive dependencies, to an exact version, so installs are reproducible. To add or update a dependency, edit `requirements.in` and regenerate the pins with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt
 ```
 
 ### 3. Start Typesense
@@ -111,7 +117,8 @@ Open `http://localhost:8000` in your browser. You can now chat with your movie d
 │   └── main.py                 # Chainlit handlers & query orchestrator
 ├── data/                       # Datasets folder (git-ignored)
 ├── .gitignore
-├── requirements.txt
+├── requirements.in             # Direct dependencies (edit this)
+├── requirements.txt            # Exact pins generated from requirements.in
 ├── seed.py                     # Cleaning & ingestion script
 └── README.md
 ```

@@ -4,8 +4,8 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 
 ## Tech Stack
 
-- Python 3.10+
-- Django 5.0+
+- Python 3.11+
+- Django 6.1 (Django 5.2 LTS on Python 3.11)
 - PostgreSQL (`psycopg2-binary`)
 - Typesense (`typesense-python`)
 - APScheduler (background periodic sync)
@@ -13,7 +13,7 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 
 ## Prerequisites
 
-- Python 3.10+ installed
+- Python 3.14 installed (recommended). Requires Python 3.11 or later.
 - Docker (for Typesense and PostgreSQL)
 - Basic knowledge of Python, Django, REST APIs, and SQL
 
@@ -32,6 +32,12 @@ cd typesense-django-full-text-search
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+`requirements.txt` pins every package, including transitive dependencies, to an exact version, so installs are reproducible. To add or update a dependency, edit `requirements.in` and regenerate the pins with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt
 ```
 
 ### 3. Start Typesense and PostgreSQL
@@ -120,7 +126,8 @@ typesense-django-full-text-search/
 │   └── urls.py              # Root URL configuration
 ├── .env.example
 ├── manage.py
-└── requirements.txt
+├── requirements.in          # Direct dependencies (edit this)
+└── requirements.txt         # Exact pins generated from requirements.in
 ```
 
 ### 7. Start the Development Server
