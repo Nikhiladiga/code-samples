@@ -1,10 +1,10 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Book } from '../../types/book';
 
 @Component({
   selector: 'app-book-card',
-  standalone: true,
   templateUrl: './book-card.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './book-card.component.css',
 })
 export class BookCardComponent {

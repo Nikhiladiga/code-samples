@@ -2,7 +2,7 @@
   "name": "typesense-angular-search-bar",
   "version": "0.0.0",
   "engines": {
-    "node": "^22.0.0"
+    "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
   },
   "scripts": {
     "ng": "ng",
@@ -13,33 +13,34 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "18.2.14",
-    "@angular/common": "18.2.14",
-    "@angular/compiler": "18.2.14",
-    "@angular/core": "18.2.14",
-    "@angular/forms": "18.2.14",
-    "@angular/platform-browser": "18.2.14",
-    "@angular/platform-browser-dynamic": "18.2.14",
-    "@angular/router": "18.2.14",
+    "@angular/animations": "22.3.4",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/platform-browser-dynamic": "22.3.4",
+    "@angular/router": "22.3.4",
     "algoliasearch": "5.68.0",
     "instantsearch.js": "4.125.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1",
     "typesense": "3.3.0",
     "typesense-instantsearch-adapter": "3.0.4",
-    "zone.js": "0.14.10"
+    "zone.js": "0.15.1"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "18.2.21",
-    "@angular/cli": "18.2.21",
-    "@angular/compiler-cli": "18.2.14",
+    "@angular-devkit/build-angular": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
     "@types/jasmine": "5.1.15",
+    "istanbul-lib-instrument": "6.0.3",
     "jasmine-core": "5.2.0",
     "karma": "6.4.4",
     "karma-chrome-launcher": "3.2.0",
     "karma-coverage": "2.2.1",
     "karma-jasmine": "5.1.0",
     "karma-jasmine-html-reporter": "2.1.0",
-    "typescript": "5.5.4"
+    "typescript": "6.0.3"
   }
 }

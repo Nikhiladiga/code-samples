@@ -1,11 +1,11 @@
-import { Component, NgZone, OnInit, OnDestroy } from '@angular/core';
+import { Component, NgZone, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import connectSearchBox from 'instantsearch.js/es/connectors/search-box/connectSearchBox';
 import { SearchService } from '../../services/search.service';
 
 @Component({
   selector: 'app-search-bar',
-  standalone: true,
   templateUrl: './search-bar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './search-bar.component.css',
 })
 export class SearchBarComponent implements OnInit, OnDestroy {
