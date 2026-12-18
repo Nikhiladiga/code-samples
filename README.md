@@ -13,7 +13,7 @@ code-samples/
 ├── typesense-deno-hono-full-text-search/       # Deno (Hono) + Typesense backend implementation
 ├── typesense-django-full-text-search/            # Python (Django) + Typesense backend implementation
 ├── typesense-gin-full-text-search/             # Go (Gin) + Typesense backend implementation
-├── typesense-kotlin/                           # Kotlin (Android) + Typesense search implementation
+├── typesense-kotlin-search/                    # Kotlin (Android) + Typesense search implementation
 ├── typesense-langchain-ai-search/              # Python + LangChain + Typesense AI search implementation
 ├── typesense-next-search-bar/                  # Next.js + Typesense search implementation
 ├── typesense-nuxt-search-bar/                  # Nuxt.js + Typesense search implementation
@@ -39,7 +39,7 @@ code-samples/
 | [typesense-deno-hono-full-text-search](./typesense-deno-hono-full-text-search) | Deno (Hono) | Backend API with full-text search using Typesense               |
 | [typesense-django-full-text-search](./typesense-django-full-text-search)     | Python (Django) | Backend API with full-text search using Typesense             |
 | [typesense-gin-full-text-search](./typesense-gin-full-text-search)           | Go (Gin)      | Backend API with full-text search using Typesense               |
-| [typesense-kotlin](./typesense-kotlin)                                       | Kotlin (Android) | A native Android search bar with instant search capabilities    |
+| [typesense-kotlin-search](./typesense-kotlin-search)                         | Kotlin (Android) | A native Android search bar with instant search capabilities    |
 | [typesense-langchain-ai-search](./typesense-langchain-ai-search)             | LangChain (Python) | Conversational AI-powered movie search and recommendation app   |
 | [typesense-next-search-bar](./typesense-next-search-bar)                     | Next.js       | A modern search bar with instant search capabilities            |
 | [typesense-nuxt-search-bar](./typesense-nuxt-search-bar)                     | Nuxt.js       | A modern search bar with instant search capabilities            |
@@ -49,7 +49,7 @@ code-samples/
 | [typesense-springboot-full-text-search](./typesense-springboot-full-text-search) | Spring Boot | Backend API with full-text search using Typesense               |
 | [typesense-node-prisma-full-text-search](./typesense-node-prisma-full-text-search)     | Node.js (Express) + Typesense + Prisma | Backend API with full-text search using Typesense               |
 | [typesense-node-sequelize-full-text-search](./typesense-node-sequelize-full-text-search) | Node.js (Express) + Typesense + Sequelize | Backend API with full-text search using Typesense               |
-| [typesense-node-drizzle-search-app](./typesense-node-drizzle-search-app)     | Node.js (Express) + Typesense + Drizzle | Backend API with full-text search using Typesense               |
+| [typesense-node-drizzle-full-text-search](./typesense-node-drizzle-full-text-search) | Node.js (Express) + Typesense + Drizzle | Backend API with full-text search using Typesense               |
 | [typesense-sveltekit-search-app](./typesense-sveltekit-search-app)           | SvelteKit     | A modern search bar with instant search capabilities            |
 | [typesense-swift-search](./typesense-swift-search)                           | Swift (iOS)   | A native iOS search app with instant search capabilities        |
 | [typesense-vanilla-js-search](./typesense-vanilla-js-search)                 | Vanilla JS    | A modern search bar with instant search capabilities            |
