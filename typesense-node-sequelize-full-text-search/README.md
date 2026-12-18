@@ -29,8 +29,10 @@ cd typesense-node-sequelize-search-app
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Start Typesense and PostgreSQL
 

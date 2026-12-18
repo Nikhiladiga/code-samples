@@ -27,8 +27,10 @@ cd typesense-vanilla-js-search
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` installs the exact versions from `package-lock.json`. Use `npm install` only when adding or updating dependencies.
 
 ### 3. Set up environment variables
 
