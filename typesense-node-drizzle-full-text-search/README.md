@@ -39,14 +39,21 @@ docker run -d \
 npm install
 ```
 
-3. **Generate and Run Migrations:**
+3. **Set up environment variables:**
+Create a `.env` file in the project root by copying `.env.example`. The default values match the containers from step 1:
+```bash
+cp .env.example .env
+```
+The app requires `DATABASE_URL`, `TYPESENSE_HOST`, `TYPESENSE_PORT`, `TYPESENSE_PROTOCOL`, `TYPESENSE_API_KEY`, and `TYPESENSE_COLLECTION`. `PORT` is optional and defaults to `3000`.
+
+4. **Generate and Run Migrations:**
 Generate Drizzle migrations from `src/db/schema.ts` and push them to the database.
 ```bash
 npx drizzle-kit generate
 npx drizzle-kit push
 ```
 
-4. **Start the application:**
+5. **Start the application:**
 ```bash
 npm run dev
 ```

@@ -64,6 +64,12 @@ Create a `.env` file in the project root by copying `.env.example`:
 cp .env.example .env
 ```
 
+`DATABASE_URL` is the PostgreSQL connection string used by Prisma Client and the Prisma CLI. The default value matches the PostgreSQL container from step 3:
+
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/typesense_books
+```
+
 ### 5. Project Structure
 
 ```text
@@ -104,6 +110,12 @@ npx prisma migrate dev --name init_books
 Apply migrations safely in production (e.g., during your CI/CD pipeline):
 ```bash
 npx prisma migrate deploy
+```
+
+**Generate Prisma Client:**
+The server imports the generated Prisma Client, which Prisma 7 does not generate automatically. Run this after pushing the schema or applying migrations, and again whenever `prisma/schema.prisma` changes:
+```bash
+npx prisma generate
 ```
 
 ### 7. Start the development server
