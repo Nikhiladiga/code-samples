@@ -4,7 +4,7 @@ A production-ready RESTful search API built with Go Gin framework, PostgreSQL, a
 
 ## Tech Stack
 
-- Go 1.19+
+- Go 1.25+
 - Gin Web Framework
 - PostgreSQL with GORM
 - Typesense
@@ -12,7 +12,7 @@ A production-ready RESTful search API built with Go Gin framework, PostgreSQL, a
 
 ## Prerequisites
 
-- Go 1.19+ installed
+- Go 1.27 installed (recommended). Requires Go 1.25 or later, as set in `go.mod`.
 - Docker (for Typesense and PostgreSQL)
 - Basic knowledge of Go, REST APIs, and SQL
 
