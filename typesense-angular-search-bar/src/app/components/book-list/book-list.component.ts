@@ -1,4 +1,4 @@
-import { Component, NgZone, OnInit, OnDestroy } from '@angular/core';
+import { Component, NgZone, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import connectHits from 'instantsearch.js/es/connectors/hits/connectHits';
 import { SearchService } from '../../services/search.service';
 import { BookCardComponent } from '../book-card/book-card.component';
@@ -6,9 +6,9 @@ import { Book } from '../../types/book';
 
 @Component({
   selector: 'app-book-list',
-  standalone: true,
   imports: [BookCardComponent],
   templateUrl: './book-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './book-list.component.css',
 })
 export class BookListComponent implements OnInit, OnDestroy {

@@ -4,13 +4,13 @@ A modern search bar application built with Angular and Typesense, featuring inst
 
 ## Tech Stack
 
-- Angular 18 (LTS)
+- Angular 22
 - Typesense
 - typesense-instantsearch-adapter & instantsearch.js
 
 ## Prerequisites
 
-- Node.js 22 LTS and npm 10+. Supported Node.js range: `^22.0.0` (Angular 18 does not officially support Node.js 24 or later).
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.22.3 || ^24.15.0 || ^26.0.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Basic knowledge of Angular.
 
