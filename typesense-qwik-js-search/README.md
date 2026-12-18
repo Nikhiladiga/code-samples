@@ -24,7 +24,7 @@ A modern search bar application built with Qwik and Typesense, featuring instant
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.19.0 || >=24.0.0`
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 
 ## Quick Start

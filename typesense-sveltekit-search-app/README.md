@@ -10,7 +10,7 @@ A modern search bar application built with SvelteKit and Typesense, featuring in
 
 ## Prerequisites
 
-- Node.js 18+ and npm 9+.
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.22.2 || ^24.15.0 || >=26.0.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Basic knowledge of Svelte and SvelteKit.
 

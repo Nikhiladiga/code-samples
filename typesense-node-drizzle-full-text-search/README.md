@@ -11,7 +11,7 @@ This application maintains PostgreSQL as the primary source of truth while keepi
 - **Cron Jobs**: Background worker keeps the database and Typesense index synchronized automatically.
 
 ## Prerequisites
-- Node.js v18+
+- Node.js v24 LTS (recommended). Supported Node.js range: `>=20.0.0`
 - Docker
 
 ## Setup & Running

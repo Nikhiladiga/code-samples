@@ -2,6 +2,9 @@
   "name": "typesense-react-native-search-bar",
   "version": "1.0.0",
   "main": "index.ts",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",

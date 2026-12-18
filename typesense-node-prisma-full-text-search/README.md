@@ -13,7 +13,7 @@ A production-ready RESTful search API built with Node.js, Express, PostgreSQL (P
 
 ## Prerequisites
 
-- Node.js v18+ installed
+- Node.js v24 LTS installed (recommended). Supported Node.js range: `^22.12.0 || >=24.0.0`
 - Docker (for Typesense and PostgreSQL)
 - Basic knowledge of REST APIs and SQL
 
