@@ -12,15 +12,15 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "instantsearch.js": "^4.86.1",
-    "solid-js": "^1.9.10",
-    "typesense": "^2.1.0",
-    "typesense-instantsearch-adapter": "^2.9.0"
+    "instantsearch.js": "4.125.0",
+    "solid-js": "1.9.21",
+    "typesense": "2.1.0",
+    "typesense-instantsearch-adapter": "2.9.0"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
-    "typescript": "~5.9.3",
-    "vite": "^7.2.4",
-    "vite-plugin-solid": "^2.11.10"
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vite-plugin-solid": "2.11.17"
   }
 }

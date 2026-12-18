@@ -12,9 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^5.16.9",
-    "instantsearch.js": "^4.86.1",
-    "typesense": "^2.1.0",
-    "typesense-instantsearch-adapter": "^2.9.0"
+    "astro": "5.18.2",
+    "instantsearch.js": "4.125.0",
+    "typesense": "2.1.0",
+    "typesense-instantsearch-adapter": "2.9.0"
   }
 }
