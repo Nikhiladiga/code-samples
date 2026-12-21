@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { SearchService } from '../searchService.svelte';
-  import BookCard from './BookCard.svelte';
+	import BookCard from './BookCard.svelte';
 
-  interface Props {
-    searchService: Pick<SearchService, 'hits' | 'loading' | 'hasSearched' | 'nbHits'>;
-  }
+	interface Props {
+		searchService: Pick<SearchService, 'hits' | 'loading' | 'hasSearched' | 'nbHits'>;
+	}
 
 	let { searchService }: Props = $props();
 
@@ -42,21 +42,9 @@
 <style>
 	.bookList {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
 		gap: 1.5rem;
 		padding: 1.5rem 0;
-	}
-
-	@media (min-width: 768px) {
-		.bookList {
-			grid-template-columns: repeat(2, 1fr);
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.bookList {
-			grid-template-columns: repeat(3, 1fr);
-		}
 	}
 
 	.emptyState {

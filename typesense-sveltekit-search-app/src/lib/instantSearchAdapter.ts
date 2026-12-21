@@ -8,7 +8,7 @@ import TypesenseInstantsearchAdapter from 'typesense-instantsearch-adapter';
 
 export const typesenseInstantSearchAdapter = new TypesenseInstantsearchAdapter({
 	server: {
-    apiKey: PUBLIC_TYPESENSE_API_KEY || 'xyz',
+		apiKey: PUBLIC_TYPESENSE_API_KEY || 'xyz',
 		nodes: [
 			{
 				host: PUBLIC_TYPESENSE_HOST || 'localhost',
