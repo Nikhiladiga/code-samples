@@ -18,6 +18,15 @@ export const BookCard = ({ book }: { book: Book }) => {
           {book.authors.join(", ")}
         </Text>
         <Text style={styles.year}>{book.publication_year}</Text>
+        <View style={styles.ratingContainer}>
+          <Text style={styles.stars}>
+            {"★".repeat(Math.round(book.average_rating || 0))}
+          </Text>
+          <Text style={styles.ratingText}>
+            {book.average_rating?.toFixed(1)} (
+            {book.ratings_count?.toLocaleString()} ratings)
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -25,15 +34,15 @@ export const BookCard = ({ book }: { book: Book }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#333",
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     margin: 8,
     width: Dimensions.get("window").width / 2 - 24,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 5,
+    elevation: 3,
   },
   bookImage: {
     width: "100%",
@@ -42,21 +51,35 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 12,
   },
   cardContent: {
+    flex: 1,
     padding: 12,
   },
   title: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "white",
+    color: "#111827",
     marginBottom: 4,
   },
   authors: {
     fontSize: 14,
-    color: "#ccc",
+    color: "#4b5563",
     marginBottom: 4,
   },
   year: {
     fontSize: 12,
-    color: "#999",
+    color: "#6b7280",
+  },
+  ratingContainer: {
+    marginTop: "auto",
+    paddingTop: 8,
+  },
+  stars: {
+    fontSize: 14,
+    color: "#f59e0b",
+  },
+  ratingText: {
+    fontSize: 12,
+    color: "#4b5563",
+    marginTop: 2,
   },
 });
