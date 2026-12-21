@@ -12,6 +12,9 @@ export const SearchInput = () => {
       placeholderTextColor="#9ca3af"
       value={query}
       onChangeText={refine}
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
     />
   );
 };

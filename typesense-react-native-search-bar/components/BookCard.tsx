@@ -11,11 +11,11 @@ export const BookCard = ({ book }: { book: Book }) => {
         resizeMode="cover"
       />
       <View style={styles.cardContent}>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={3}>
           {book.title}
         </Text>
         <Text style={styles.authors} numberOfLines={1}>
-          {book.authors.join(", ")}
+          {book.authors.map((author) => author.trim()).join(", ")}
         </Text>
         <Text style={styles.year}>{book.publication_year}</Text>
         <View style={styles.ratingContainer}>
@@ -24,7 +24,7 @@ export const BookCard = ({ book }: { book: Book }) => {
           </Text>
           <Text style={styles.ratingText}>
             {book.average_rating?.toFixed(1)} (
-            {book.ratings_count?.toLocaleString()} ratings)
+            {book.ratings_count?.toLocaleString("en-US")} ratings)
           </Text>
         </View>
       </View>
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   },
   bookImage: {
     width: "100%",
-    height: 200,
+    aspectRatio: 2 / 3,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
   },
