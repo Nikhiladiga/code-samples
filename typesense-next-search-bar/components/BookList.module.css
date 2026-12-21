@@ -1,8 +1,10 @@
 .bookList {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  padding: 1.5rem 0;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1.5rem;
 }
 
 @media (min-width: 768px) {

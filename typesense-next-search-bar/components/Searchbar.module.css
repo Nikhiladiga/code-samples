@@ -1,6 +1,7 @@
 .searchContainer {
   max-width: 48rem;
   margin: 0 auto 2rem;
+  padding: 0 1.5rem;
 }
 
 .searchTitle {
