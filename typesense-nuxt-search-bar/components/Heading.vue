@@ -44,7 +44,7 @@
     </div>
   </div>
   <a
-    href="https://github.com/typesense/code-samples/tree/main/typesense-nuxt-search-bar"
+    href="https://github.com/typesense/code-samples/tree/master/typesense-nuxt-search-bar"
     target="_blank"
     rel="noopener noreferrer"
     id="githubLink"

@@ -19,7 +19,7 @@ export default function Heading() {
         </div>
       </div>
       <a
-        href="https://github.com/typesense/code-samples/typesense-qwik-js-search"
+        href="https://github.com/typesense/code-samples/tree/master/typesense-qwik-js-search"
         target="_blank"
         rel="noopener noreferrer"
         class="fixed top-8 right-8 text-gray-700 hover:text-black transition-colors duration-200"

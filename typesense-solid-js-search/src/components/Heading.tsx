@@ -20,7 +20,7 @@ export default function Heading() {
         </div>
       </div>
       <a
-        href="https://github.com/typesense/code-samples/typesense-solid-js-search"
+        href="https://github.com/typesense/code-samples/tree/master/typesense-solid-js-search"
         target="_blank"
         rel="noopener noreferrer"
         class={s.githubLink}

@@ -20,7 +20,7 @@ export default function Heading() {
         </div>
       </div>
       <a
-        href="https://github.com/typesense/code-samples/typesense-next-search-bar"
+        href="https://github.com/typesense/code-samples/tree/master/typesense-next-search-bar"
         target="_blank"
         rel="noopener noreferrer"
         className={s.githubLink}
