@@ -5,7 +5,7 @@ export default function Heading() {
   return (
     <>
       <div class={s.Heading}>
-        <h1>Solid JS Search Bar</h1>
+        <h1>Solid.js Search Bar</h1>
         <div>
           powered by{" "}
           <a
