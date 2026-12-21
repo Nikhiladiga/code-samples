@@ -13,7 +13,6 @@ class TypesenseBookRepository(private val client: Client) : BookRepository {
         val searchParameters = SearchParameters()
             .q(query)
             .queryBy("title,authors")
-            .sortBy("average_rating:desc")
 
         val searchResult = client.collections("books").documents().search(searchParameters)
 
