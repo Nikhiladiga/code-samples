@@ -5,7 +5,7 @@ let isSyncRunning = false;
 
 export function startBackgroundSyncWorker() {
   console.log('Starting background periodic sync worker (every 60s)...');
-  
+
   // Runs every minute
   cron.schedule('* * * * *', async () => {
     if (isSyncRunning) {

@@ -51,7 +51,7 @@ export async function runFullSync() {
     } catch (err) {
       console.error('Error importing documents during full sync', err);
       // We can choose to break or continue here; breaking is safer on Typesense errors
-      break; 
+      break;
     }
   }
 
@@ -62,7 +62,7 @@ export async function runFullSync() {
 
 export async function runIncrementalSync() {
   console.log(`Running incremental sync since ${lastSyncTime.toISOString()}...`);
-  
+
   // 1. Find newly created or updated books
   const updatedBooks = await Book.findAll({
     where: {
@@ -139,7 +139,7 @@ export async function determineAndRunStartupSync() {
       if (latestBook?.updated_at) {
         lastSyncTime = latestBook.updated_at;
       }
-      
+
       await runIncrementalSync();
     }
   } catch (error) {

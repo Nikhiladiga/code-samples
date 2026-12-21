@@ -17,7 +17,7 @@ const syncBookToTypesense = async (book: Book) => {
       image_url: book.image_url || '',
       ratings_count: book.ratings_count || 0,
     };
-    
+
     console.log(`Syncing book ${book.id} to Typesense:`, document.title);
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(document);
     console.log(`Successfully synced book ${book.id} to Typesense.`);
@@ -47,7 +47,7 @@ router.get('/', async (req: Request, res: Response) => {
       offset,
       order: [['id', 'ASC']]
     });
-    
+
     res.json({
       total: count,
       page,
@@ -76,7 +76,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 router.post('/', async (req: Request, res: Response) => {
   try {
     const book = await Book.create(req.body);
-    
+
     // Real-time async sync (now awaited to ensure consistency in tests)
     await syncBookToTypesense(book);
 

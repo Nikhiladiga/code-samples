@@ -162,7 +162,7 @@ def build_filter_string(filters: dict, user_query: str = "") -> str | None:
             cast_list = [c for c in cast if c and str(c).lower() != "null"]
         else:
             cast_list = []
-            
+
         if cast_list:
             if cast_operator == "OR" or " or " in q_lower:
                 quoted_actors = ", ".join(f'"{actor}"' for actor in cast_list)
@@ -181,7 +181,7 @@ def build_filter_string(filters: dict, user_query: str = "") -> str | None:
             director_list = [d for d in director if d and str(d).lower() != "null"]
         else:
             director_list = []
-            
+
         if director_list:
             if director_operator == "OR" or " or " in q_lower:
                 quoted_dirs = ", ".join(f'"{dir_name}"' for dir_name in director_list)
@@ -200,7 +200,7 @@ def build_filter_string(filters: dict, user_query: str = "") -> str | None:
             genre_list = [g for g in genre if g and str(g).lower() != "null"]
         else:
             genre_list = []
-            
+
         if genre_list:
             normalized_genres = []
             for g in genre_list:
@@ -209,7 +209,7 @@ def build_filter_string(filters: dict, user_query: str = "") -> str | None:
                 if norm not in GENRE_MAP.values():
                     norm = norm.title()
                 normalized_genres.append(norm)
-                
+
             if genre_operator == "OR" or " or " in q_lower:
                 quoted_genres = ", ".join(f'"{g_name}"' for g_name in normalized_genres)
                 conditions.append(f'genres:=[{quoted_genres}]')
@@ -234,7 +234,7 @@ def build_filter_string(filters: dict, user_query: str = "") -> str | None:
             exclude_list = [t for t in exclude_titles if t and str(t).lower() != "null"]
         else:
             exclude_list = []
-            
+
         for t_name in exclude_list:
             conditions.append(f'title:!="{t_name}"')
 

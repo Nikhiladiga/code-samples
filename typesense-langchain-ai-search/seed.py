@@ -54,7 +54,7 @@ def main():
     print("Loading TMDB CSV files...")
     movies_path = "data/tmdb_5000_movies.csv"
     credits_path = "data/tmdb_5000_credits.csv"
-    
+
     if not os.path.exists(movies_path) or not os.path.exists(credits_path):
         print("Error: CSV files not found in data/ folder!")
         return
@@ -76,7 +76,7 @@ def main():
     df['cast'] = df['cast'].apply(parse_cast)
     df['director'] = df['crew'].apply(parse_director)
     df['release_year'] = df['release_date'].apply(parse_year)
-    
+
     # Fill missing values
     df['overview'] = df['overview'].fillna("")
     df['title'] = df['title'].fillna("")
@@ -113,12 +113,12 @@ def main():
     print("Generating embeddings and seeding collection...")
     documents = []
     total_movies = len(df)
-    
+
     for i, row in df.iterrows():
         # Build text string to represent the movie semantically
         genres_str = ", ".join(row['genres']) if row['genres'] else ""
         cast_str = ", ".join(row['cast']) if row['cast'] else ""
-        
+
         texts = []
         texts.append(f"Title: {row['title']}")
         if row['overview']:
@@ -129,9 +129,9 @@ def main():
             texts.append(f"Cast: {cast_str}")
         if row['director']:
             texts.append(f"Director: {row['director']}")
-            
+
         doc_text = ". ".join(texts) + "."
-        
+
         # Prepare Typesense document
         doc = {
             'id': str(row['id']),
@@ -141,10 +141,10 @@ def main():
             'cast': list(row['cast']),
             'director': str(row['director'])
         }
-        
+
         if row['release_year'] is not None and not pd.isna(row['release_year']):
             doc['release_year'] = int(row['release_year'])
-            
+
         # We store the text to encode along with doc to batch encode them
         documents.append((doc, doc_text))
 
@@ -154,14 +154,14 @@ def main():
         batch = documents[idx:idx + batch_size]
         batch_docs = [item[0] for item in batch]
         batch_texts = [item[1] for item in batch]
-        
+
         # Encode the texts
         embeddings = model.encode(batch_texts, normalize_embeddings=True)
-        
+
         # Add embeddings to documents
         for doc, emb in zip(batch_docs, embeddings):
             doc['embedding'] = emb.tolist()
-            
+
         # Import to Typesense
         try:
             client.collections['movies'].documents.import_(batch_docs, {'action': 'upsert'})

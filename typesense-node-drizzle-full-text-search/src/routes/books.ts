@@ -10,7 +10,7 @@ const router = Router();
 const syncBookToTypesense = async (book: Book) => {
   try {
     const authorsArray = Array.isArray(book.authors) ? book.authors : [book.authors];
-    
+
     const document = {
       id: book.id.toString(),
       title: book.title,
@@ -20,7 +20,7 @@ const syncBookToTypesense = async (book: Book) => {
       image_url: book.imageUrl || '',
       ratings_count: book.ratingsCount || 0,
     };
-    
+
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(document);
   } catch (err) {
     console.error(`Failed to sync book ${book.id} to Typesense:`, err);
@@ -51,7 +51,7 @@ router.get('/', async (req: Request, res: Response) => {
       .limit(limit)
       .offset(offset)
       .orderBy(books.id);
-    
+
     res.json({
       total: totalCount,
       page,
@@ -69,7 +69,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     const bookId = parseInt(req.params.id as string);
     const result = await db.select().from(books).where(eq(books.id, bookId));
     const book = result.find(b => b.deletedAt === null);
-    
+
     if (!book) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -83,7 +83,7 @@ router.post('/', async (req: Request, res: Response) => {
   try {
     const result = await db.insert(books).values(req.body).returning();
     const book = result[0];
-    
+
     await syncBookToTypesense(book);
 
     res.status(201).json(book);
@@ -96,7 +96,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id as string);
     const existing = await db.select().from(books).where(eq(books.id, bookId));
-    
+
     if (existing.length === 0 || existing[0].deletedAt !== null) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -119,7 +119,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id as string);
     const existing = await db.select().from(books).where(eq(books.id, bookId));
-    
+
     if (existing.length === 0 || existing[0].deletedAt !== null) {
       return res.status(404).json({ error: 'Book not found' });
     }

@@ -11,7 +11,7 @@ const syncBookToTypesense = async (book: Book) => {
   try {
     // Prisma returns JSON as Prisma.JsonValue, we cast to array for typesense
     const authorsArray = Array.isArray(book.authors) ? book.authors : [book.authors];
-    
+
     const document = {
       id: book.id.toString(),
       title: book.title,
@@ -21,7 +21,7 @@ const syncBookToTypesense = async (book: Book) => {
       image_url: book.image_url || '',
       ratings_count: book.ratings_count || 0,
     };
-    
+
     console.log(`Syncing book ${book.id} to Typesense:`, document.title);
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(document);
     console.log(`Successfully synced book ${book.id} to Typesense.`);
@@ -55,7 +55,7 @@ router.get('/', async (req: Request, res: Response) => {
         orderBy: { id: 'asc' }
       })
     ]);
-    
+
     res.json({
       total: count,
       page,
@@ -72,12 +72,12 @@ router.get('/', async (req: Request, res: Response) => {
 router.get('/:id', async (req: Request, res: Response) => {
   try {
     const book = await prisma.book.findUnique({
-      where: { 
+      where: {
         id: parseInt(req.params.id),
-        deleted_at: null 
+        deleted_at: null
       }
     });
-    
+
     if (!book) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -93,7 +93,7 @@ router.post('/', async (req: Request, res: Response) => {
     const book = await prisma.book.create({
       data: req.body
     });
-    
+
     // Real-time async sync
     await syncBookToTypesense(book);
 
@@ -108,7 +108,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id);
     const existingBook = await prisma.book.findUnique({ where: { id: bookId, deleted_at: null } });
-    
+
     if (!existingBook) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -132,7 +132,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id);
     const existingBook = await prisma.book.findUnique({ where: { id: bookId, deleted_at: null } });
-    
+
     if (!existingBook) {
       return res.status(404).json({ error: 'Book not found' });
     }

@@ -27,7 +27,7 @@ export async function runFullSync() {
     let books: Book[];
     try {
       books = await prisma.book.findMany({
-        where: { 
+        where: {
           id: { gt: lastId },
           deleted_at: null
         },
@@ -54,7 +54,7 @@ export async function runFullSync() {
       console.log(`Full sync: Processed ${totalProcessed} books.`);
     } catch (err) {
       console.error('Error importing documents during full sync', err);
-      break; 
+      break;
     }
   }
 
@@ -65,7 +65,7 @@ export async function runFullSync() {
 
 export async function runIncrementalSync() {
   console.log(`Running incremental sync since ${lastSyncTime.toISOString()}...`);
-  
+
   // 1. Process newly created or updated books in batches
   let lastUpsertId = 0;
   let hasMoreUpserts = true;
@@ -175,7 +175,7 @@ export async function determineAndRunStartupSync() {
       if (latestBook?.updated_at) {
         lastSyncTime = latestBook.updated_at;
       }
-      
+
       await runIncrementalSync();
     }
   } catch (error) {

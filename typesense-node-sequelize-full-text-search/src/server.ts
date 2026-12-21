@@ -24,7 +24,7 @@ async function startServer() {
     console.log('Connecting to PostgreSQL database...');
     await sequelize.authenticate();
     // In production, use migrations instead of sync()
-    await sequelize.sync(); 
+    await sequelize.sync();
     console.log('Database connected and models synced.');
 
     // 2. Initialize Typesense

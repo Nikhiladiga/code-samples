@@ -56,7 +56,7 @@ export async function runFullSync() {
       console.log(`Full sync: Processed ${totalProcessed} books.`);
     } catch (err) {
       console.error('Error importing documents during full sync', err);
-      break; 
+      break;
     }
   }
 
@@ -66,7 +66,7 @@ export async function runFullSync() {
 
 export async function runIncrementalSync() {
   console.log(`Running incremental sync since ${lastSyncTime.toISOString()}...`);
-  
+
   // 1. Process newly created or updated books in batches
   let lastUpsertId = 0;
   let hasMoreUpserts = true;
@@ -179,7 +179,7 @@ export async function determineAndRunStartupSync() {
       if (latestBook.length > 0 && latestBook[0].updatedAt) {
         lastSyncTime = latestBook[0].updatedAt;
       }
-      
+
       await runIncrementalSync();
     }
   } catch (error) {

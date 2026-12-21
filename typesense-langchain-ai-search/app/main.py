@@ -124,7 +124,7 @@ async def main(message: cl.Message):
     async with cl.Step(name="Retrieving streaming availability") as step:
 
         movies = []
-        
+
         # Run MOTN info fetches in parallel
         with ThreadPoolExecutor(max_workers=len(hits)) as executor:
             # Map future to corresponding hit document
@@ -134,7 +134,7 @@ async def main(message: cl.Message):
                 movie_id = doc.get("id")
                 future = executor.submit(fetch_motn_info.invoke, {"movie_id": movie_id})
                 future_to_hit[future] = hit
-            
+
             # Retrieve results in order of submissions
             for future in future_to_hit:
                 hit = future_to_hit[future]
@@ -147,7 +147,7 @@ async def main(message: cl.Message):
                         "poster_url": None,
                         "watch_providers": {"streaming": [], "rent": [], "buy": []}
                     }
-                
+
                 movie_item = {
                     "title": doc.get("title"),
                     "overview": doc.get("overview"),
@@ -160,7 +160,7 @@ async def main(message: cl.Message):
                     "score": hit.get("vector_distance")
                 }
                 movies.append(movie_item)
-                
+
         step.output = f"Fetched watch providers and poster details for {len(movies)} movies in parallel."
 
     # ------------------------------------------------------------------

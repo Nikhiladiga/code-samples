@@ -4,7 +4,7 @@ dotenv.config();
 
 export const env = {
   PORT: parseInt(process.env.PORT || '3000', 10),
-  
+
   DB_HOST: process.env.DB_HOST || 'localhost',
   DB_USER: process.env.DB_USER || 'postgres',
   DB_PASSWORD: process.env.DB_PASSWORD || 'password',
