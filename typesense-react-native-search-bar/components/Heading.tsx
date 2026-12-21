@@ -5,7 +5,9 @@ import Svg, { Circle, G, Ellipse } from "react-native-svg";
 export const Heading = () => {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Book Search</Text>
+      <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+        React Native Search Bar
+      </Text>
       <View style={styles.poweredBy}>
         <Text style={styles.poweredByText}>powered by </Text>
         <Text
@@ -43,15 +45,16 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
     paddingHorizontal: 20,
   },
   title: {
-    fontSize: 40,
+    fontSize: 28,
     fontWeight: "800",
     color: "#FFFFFF",
-    marginBottom: 12,
-    letterSpacing: 0.5,
+    marginBottom: 10,
+    letterSpacing: 0.3,
     textShadowColor: "rgba(0, 0, 0, 0.3)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
