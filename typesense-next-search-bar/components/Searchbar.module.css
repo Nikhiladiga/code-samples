@@ -27,6 +27,11 @@
   font-size: 1rem;
 }
 
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+
 .searchInput:focus {
   outline: none;
   border-color: #6366f1;
