@@ -65,9 +65,7 @@ Create a `.env` file in the root directory:
 # Typesense Configuration
 TYPESENSE_HOST=localhost
 TYPESENSE_PORT=8108
-TYPESENSE_PROTOCOL=http
 TYPESENSE_API_KEY=xyz
-TYPESENSE_COLLECTION_NAME=movies
 
 # OpenAI Configuration
 OPENAI_API_KEY=your-openai-api-key
@@ -112,8 +110,6 @@ Open `http://localhost:8000` in your browser. You can now chat with your movie d
 │   ├── services/
 │   │   ├── __init__.py
 │   │   └── motn.py             # LangChain @tool fetching live streaming providers
-│   ├── public/
-│   │   └── langchain.png       # UI Assets
 │   └── main.py                 # Chainlit handlers & query orchestrator
 ├── data/                       # Datasets folder (git-ignored)
 ├── .gitignore
