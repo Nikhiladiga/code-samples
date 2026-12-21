@@ -8,3 +8,8 @@
 #root {
   overflow-x: clip;
 }
+
+body {
+  margin: 0;
+  background-color: #f9fafb;
+}
