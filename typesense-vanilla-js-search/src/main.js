@@ -50,9 +50,9 @@ search.addWidgets([
           <div class="book-card">
             ${hit.image_url ? html`
               <div class="book-image-container">
-                <img 
-                  src="${hit.image_url}" 
-                  alt="Cover of ${hit.title}" 
+                <img
+                  src="${hit.image_url}"
+                  alt="Cover of ${hit.title}"
                   class="book-image"
                 />
               </div>
