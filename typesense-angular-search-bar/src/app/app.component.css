@@ -2,6 +2,7 @@
   min-height: 100vh;
   background-color: #f9fafb;
   padding: 2rem 1rem;
+  overflow-x: clip;
 }
 
 ais-instantsearch {

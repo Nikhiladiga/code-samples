@@ -42,6 +42,7 @@
 
 .book-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -51,6 +52,7 @@
   font-weight: 600;
   color: #111827;
   margin: 0 0 0.5rem 0;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -74,7 +76,9 @@
   margin-top: auto;
   padding-top: 0.5rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.25rem 0.5rem;
 }
 
 .star-rating {
@@ -84,7 +88,6 @@
 }
 
 .rating-text {
-  margin-left: 0.5rem;
   font-size: 0.75rem;
   color: #4b5563;
 }
