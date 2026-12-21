@@ -122,7 +122,9 @@ const handleImageError = () => {
   margin-top: auto;
   padding-top: 0.5rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
 }
 
 .star-rating {
@@ -132,7 +134,6 @@ const handleImageError = () => {
 }
 
 .rating-text {
-  margin-left: 0.5rem;
   font-size: 0.75rem;
   color: #4b5563;
 }
