@@ -2,88 +2,100 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var viewModel = SearchViewModel()
-    
+
     private let columns = [
-        GridItem(.flexible(), spacing: 16),
-        GridItem(.flexible(), spacing: 16)
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
     ]
-    
+
+    private let border = Color(red: 229/255, green: 231/255, blue: 235/255)
+    private let secondaryText = Color(red: 75/255, green: 85/255, blue: 99/255)
+
     var body: some View {
         ZStack {
-            Color(red: 34/255, green: 34/255, blue: 34/255)
+            Color(red: 249/255, green: 250/255, blue: 251/255)
                 .ignoresSafeArea()
-            
+
             VStack(spacing: 0) {
                 // Header
                 VStack(spacing: 16) {
-                    Text("Book Search")
-                        .font(.system(size: 40, weight: .bold))
-                        .foregroundColor(.white)
-                    
-                    HStack(spacing: 6) {
+                    Text("Swift Search Bar")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(Color(red: 17/255, green: 24/255, blue: 39/255))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+
+                    HStack(spacing: 4) {
                         Text("powered by")
-                            .foregroundColor(Color(white: 0.7))
+                            .foregroundStyle(secondaryText)
                             .font(.system(size: 14))
                         Text("typesense")
-                            .foregroundColor(Color(red: 236/255, green: 72/255, blue: 127/255))
-                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color(red: 229/255, green: 66/255, blue: 109/255))
+                            .font(.system(size: 14, weight: .bold))
                         Text("&")
-                            .foregroundColor(Color(white: 0.7))
+                            .foregroundStyle(secondaryText)
                             .font(.system(size: 14))
                         Image(systemName: "swift")
-                            .foregroundColor(.orange)
+                            .foregroundStyle(Color(red: 240/255, green: 81/255, blue: 56/255))
                             .font(.system(size: 16))
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color(red: 45/255, green: 45/255, blue: 45/255))
-                    .cornerRadius(20)
+                    .padding(.vertical, 6)
+                    .background(Color.white)
+                    .clipShape(Capsule())
                     .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                        Capsule()
+                            .stroke(border, lineWidth: 1)
                     )
                 }
-                .padding(.top, 40)
-                .padding(.bottom, 20)
-                
+                .padding(.horizontal, 20)
+                .padding(.top, 32)
+
                 // Search Bar
                 HStack {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.gray)
-                    
+                        .foregroundStyle(secondaryText)
+
                     TextField("Search books...", text: $viewModel.searchText)
-                        .foregroundColor(.white)
-                        .accentColor(.white)
+                        .foregroundStyle(Color(red: 17/255, green: 24/255, blue: 39/255))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
                 }
-                .padding(15)
-                .background(Color(red: 68/255, green: 68/255, blue: 68/255))
-                .cornerRadius(10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(border, lineWidth: 1)
+                )
                 .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 20)
-                
+                .padding(.top, 24)
+                .padding(.bottom, 16)
+
                 if viewModel.isSearching && viewModel.results.isEmpty {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
                         .padding()
                     Spacer()
                 } else if viewModel.results.isEmpty && !viewModel.searchText.isEmpty {
                     Text("No results found")
-                        .foregroundColor(.gray)
+                        .foregroundStyle(secondaryText)
                         .padding()
                     Spacer()
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: columns, spacing: 16) {
+                        LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(viewModel.results) { book in
                                 BookCardView(book: book)
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 16)
                     }
                 }
             }
         }
+        .preferredColorScheme(.light)
         .onAppear {
             if viewModel.results.isEmpty && viewModel.searchText.isEmpty {
                 viewModel.triggerSearch()

@@ -133,8 +133,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/typesense/typesense-swift";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
+				kind = exactVersion;
+				version = 1.0.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
