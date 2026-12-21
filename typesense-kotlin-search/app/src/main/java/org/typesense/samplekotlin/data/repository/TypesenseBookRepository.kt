@@ -25,7 +25,8 @@ class TypesenseBookRepository(private val client: Client) : BookRepository {
                 authors = (document["authors"] as? List<*>)?.map { it.toString() } ?: emptyList(),
                 publicationYear = (document["publication_year"] as? Number)?.toInt(),
                 imageUrl = document["image_url"]?.toString(),
-                averageRating = (document["average_rating"] as? Number)?.toDouble()
+                averageRating = (document["average_rating"] as? Number)?.toDouble(),
+                ratingsCount = (document["ratings_count"] as? Number)?.toInt()
             )
         } ?: emptyList()
     }

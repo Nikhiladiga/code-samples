@@ -6,7 +6,7 @@
     android:layout_margin="6dp"
     app:cardBackgroundColor="@color/card_background"
     app:cardCornerRadius="16dp"
-    app:cardElevation="0dp">
+    app:cardElevation="2dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,7 +18,7 @@
             android:layout_width="match_parent"
             android:layout_height="220dp"
             android:scaleType="centerCrop"
-            android:background="#222222" />
+            android:background="@color/cover_placeholder" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -31,9 +31,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="2"
-                android:minLines="2"
-                android:textColor="@color/white"
+                android:maxLines="3"
+                android:minLines="3"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -55,16 +55,21 @@
                 android:textColor="@color/text_tertiary"
                 android:textSize="11sp" />
 
-            <RatingBar
-                android:id="@+id/ratingBar"
-                style="?android:attr/ratingBarStyleSmall"
+            <TextView
+                android:id="@+id/starsTextView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:isIndicator="true"
-                android:numStars="5"
-                android:stepSize="0.1"
-                android:visibility="gone" />
+                android:textColor="@color/star_amber"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/ratingTextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
 
         </LinearLayout>
     </LinearLayout>

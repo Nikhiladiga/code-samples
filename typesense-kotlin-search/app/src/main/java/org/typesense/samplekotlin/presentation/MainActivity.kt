@@ -38,9 +38,9 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerView()
         setupSearch()
         observeUiState()
-        
+
         // Initial search to show all books
-        viewModel.search("*") 
+        viewModel.search("*")
     }
 
     private fun setupViewModel() {
@@ -48,12 +48,12 @@ class MainActivity : AppCompatActivity() {
         // 10.0.2.2 is the special IP address to access the host machine from the Android emulator.
         // If you are using a physical device, use your machine's local IP (e.g., 192.168.1.x).
         val nodes = listOf(Node("http", "10.0.2.2", "8108"))
-        val configuration = Configuration(nodes, Duration.ofSeconds(2), "xyz") 
+        val configuration = Configuration(nodes, Duration.ofSeconds(2), "xyz")
         val client = Client(configuration)
-        
+
         val repository = TypesenseBookRepository(client)
         val useCase = SearchBooksUseCase(repository)
-        
+
         viewModel = ViewModelProvider(this, object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
