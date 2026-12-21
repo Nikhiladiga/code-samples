@@ -1,13 +1,16 @@
 import { InstantSearch } from "react-instantsearch";
+import { Inter } from "next/font/google";
 import { typesenseInstantSearchAdapter } from "../lib/instantSearchAdapter";
 import { SearchBar } from "../components/SearchBar";
 import { BookList } from "../components/BookList";
 import Head from "next/head";
 import Heading from "../components/Heading";
 
+const inter = Inter({ subsets: ["latin"] });
+
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className={inter.className}>
       <Head>
         <title>Next.js Search Bar</title>
         <link rel="icon" type="image/png" href="/favicon.png" />
@@ -17,16 +20,14 @@ export default function Home() {
         />
       </Head>
 
-      <div className="max-w-7xl mx-auto">
-        <InstantSearch
-          searchClient={typesenseInstantSearchAdapter.searchClient}
-          indexName={process.env.NEXT_PUBLIC_TYPESENSE_INDEX || "books"}
-        >
-          <Heading />
-          <SearchBar />
-          <BookList />
-        </InstantSearch>
-      </div>
+      <InstantSearch
+        searchClient={typesenseInstantSearchAdapter.searchClient}
+        indexName={process.env.NEXT_PUBLIC_TYPESENSE_INDEX || "books"}
+      >
+        <Heading />
+        <SearchBar />
+        <BookList />
+      </InstantSearch>
     </div>
   );
 }
