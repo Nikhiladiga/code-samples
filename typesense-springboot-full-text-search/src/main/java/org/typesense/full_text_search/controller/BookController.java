@@ -53,12 +53,15 @@ public class BookController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "page_size", defaultValue = "100") int pageSize) {
 
-        Page<Book> books = bookService.findAll(page, pageSize);
+        int safePage = Math.max(page, 1);
+        int safePageSize = Math.max(pageSize, 1);
+
+        Page<Book> books = bookService.findAll(safePage, safePageSize);
         return ResponseEntity.ok(Map.of(
                 "count", books.getNumberOfElements(),
                 "total", books.getTotalElements(),
-                "page", page,
-                "page_size", pageSize,
+                "page", safePage,
+                "page_size", safePageSize,
                 "books", books.getContent()
         ));
     }

@@ -1,11 +1,9 @@
 package org.typesense.full_text_search.config;
 
-import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.Properties;
 
 public class DatabaseInitializer {
 
@@ -13,25 +11,15 @@ public class DatabaseInitializer {
     }
 
     public static void ensureDatabaseExists() {
-        Properties props = new Properties();
-        try (InputStream is = DatabaseInitializer.class.getClassLoader()
-                .getResourceAsStream("application.properties")) {
-            if (is != null) {
-                props.load(is);
-            }
-        } catch (Exception e) {
-            System.err.println("Could not load application.properties: " + e.getMessage());
-            return;
-        }
+        String host = getSetting("DB_HOST");
+        String port = getSetting("DB_PORT");
+        String dbName = getSetting("DB_NAME");
+        String username = getSetting("DB_USER");
+        String password = getSetting("DB_PASSWORD");
 
-        String url = props.getProperty("spring.datasource.url");
-        String username = props.getProperty("spring.datasource.username");
-        String password = props.getProperty("spring.datasource.password");
+        if (host == null || port == null || dbName == null) return;
 
-        if (url == null || !url.contains("postgresql")) return;
-
-        String dbName = extractDatabaseName(url);
-        String baseUrl = url.substring(0, url.lastIndexOf('/')) + "/postgres";
+        String baseUrl = "jdbc:postgresql://" + host + ":" + port + "/postgres";
 
         try (Connection conn = DriverManager.getConnection(baseUrl, username, password);
              Statement stmt = conn.createStatement()) {
@@ -48,8 +36,9 @@ public class DatabaseInitializer {
         }
     }
 
-    private static String extractDatabaseName(String url) {
-        String withoutParams = url.contains("?") ? url.substring(0, url.indexOf('?')) : url;
-        return withoutParams.substring(withoutParams.lastIndexOf('/') + 1);
+    // .env values are loaded as system properties; fall back to real environment variables
+    private static String getSetting(String key) {
+        String value = System.getProperty(key);
+        return value != null ? value : System.getenv(key);
     }
 }
