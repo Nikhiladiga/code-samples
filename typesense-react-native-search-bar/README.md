@@ -4,7 +4,7 @@ A modern search bar application built with React Native (Expo) and Typesense, fe
 
 ## Tech Stack
 
-- React Native (Expo)
+- React Native (Expo SDK 58)
 - Typesense
 - react-instantsearch-core
 - typesense-instantsearch-adapter
@@ -12,7 +12,7 @@ A modern search bar application built with React Native (Expo) and Typesense, fe
 
 ## Prerequisites
 
-- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `>=22.0.0`.
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.13.0 || ^24.3.0 || >=26.0.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Expo Go app on your mobile device or an iOS/Android simulator.
 - Basic knowledge of React Native.
@@ -87,27 +87,6 @@ This will start the Expo development server. You can then:
 - Scan the QR code with Expo Go app (Android) or Camera app (iOS).
 - Press `a` to open in Android emulator.
 - Press `i` to open in iOS simulator. Set `EXPO_PUBLIC_TYPESENSE_HOST=localhost` in `.env` first, then restart the server with `npx expo start --clear`.
-
-#### Xcode 27
-
-Xcode 27 replaces the Simulator app with Device Hub. The Expo CLI in SDK 54 still looks for the Simulator app, so pressing `i` fails with `CommandError: Can't determine id of Simulator app`. While `npx expo start` is running, install Expo Go in the simulator and open the app yourself instead:
-
-```bash
-# Boot an iPhone simulator (skip this if one is already booted;
-# see `xcrun simctl list devices` for the names) and show it in Device Hub
-xcrun simctl boot "iPhone 17"
-open -a DeviceHub
-
-# Install Expo Go for SDK 54 (only needed once)
-curl -L -o /tmp/expo-go.tar.gz https://github.com/expo/expo-go-releases/releases/download/Expo-Go-54.0.7/Expo-Go-54.0.7.tar.gz
-mkdir -p /tmp/Exponent.app && tar -xzf /tmp/expo-go.tar.gz -C /tmp/Exponent.app
-xcrun simctl install booted /tmp/Exponent.app
-
-# Open the app in Expo Go
-xcrun simctl launch booted host.exp.Exponent
-sleep 5
-xcrun simctl openurl booted exp://127.0.0.1:8081
-```
 
 ### 6. Deployment
 
