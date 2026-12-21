@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "instantsearch.js": "4.125.0",
-    "typesense": "2.1.0",
     "typesense-instantsearch-adapter": "2.9.0"
   }
 }

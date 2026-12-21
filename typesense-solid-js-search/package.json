@@ -14,7 +14,6 @@
   "dependencies": {
     "instantsearch.js": "4.125.0",
     "solid-js": "1.9.21",
-    "typesense": "2.1.0",
     "typesense-instantsearch-adapter": "2.9.0"
   },
   "devDependencies": {
