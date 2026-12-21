@@ -89,6 +89,7 @@ const handleImageError = () => {
 
 .book-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -98,6 +99,7 @@ const handleImageError = () => {
   font-weight: 600;
   color: #111827;
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

@@ -24,7 +24,7 @@ import BookCard from "./BookCard.vue";
 <style scoped>
 .book-list {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   padding: 1.5rem 0;
 }

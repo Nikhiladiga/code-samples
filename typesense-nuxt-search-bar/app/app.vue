@@ -56,6 +56,10 @@ useHead({
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+body {
+  margin: 0;
+}
 </style>
 
 <style scoped>
@@ -63,6 +67,7 @@ useHead({
   min-height: 100vh;
   background-color: #f9fafb;
   padding: 2rem 1rem;
+  overflow-x: clip;
 }
 
 .app-content {
