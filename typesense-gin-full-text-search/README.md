@@ -254,12 +254,9 @@ Background Worker (Every 60s)
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+##### 1. Startup Sync
 
-On every server start, the sync worker checks whether the Typesense collection already has documents:
-
-- **Typesense is empty** (first run or fresh instance): Seeds `lastSyncTime` to zero and runs a full sync — all records from PostgreSQL are pushed to Typesense.
-- **Typesense already has data** (restart): Seeds `lastSyncTime` from `MAX(updated_at)` of the PostgreSQL books table, then runs an incremental sync — only records changed since that timestamp are synced. This avoids re-syncing thousands of already-indexed records on every restart.
+The sync timestamp is stored in memory. Each restart starts from zero, upserts active books in pages, and removes soft-deleted books from Typesense. This picks up changes made while the server was offline. Startup, periodic and manual syncs share a lock and advance the timestamp only after the run succeeds.
 
 ##### 2. Real-time Sync (Async)
 

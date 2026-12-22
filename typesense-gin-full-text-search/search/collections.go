@@ -42,13 +42,3 @@ func InitializeCollections(ctx context.Context) error {
 
 	return nil
 }
-
-// CollectionDocumentCount returns the number of documents in the books collection.
-// Returns 0 on any error (treated as empty).
-func CollectionDocumentCount(ctx context.Context) int64 {
-	coll, err := Client.Collection(config.BookCollection).Retrieve(ctx)
-	if err != nil || coll.NumDocuments == nil {
-		return 0
-	}
-	return *coll.NumDocuments
-}

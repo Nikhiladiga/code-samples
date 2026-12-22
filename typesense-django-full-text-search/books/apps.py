@@ -15,7 +15,7 @@ class BooksConfig(AppConfig):
 
         from .search import (
             initialize_typesense,
-            determine_and_run_startup_sync,
+            run_full_sync,
             start_background_sync_worker
         )
         import threading
@@ -27,9 +27,9 @@ class BooksConfig(AppConfig):
 
                 logger.info('Running startup sync...')
                 try:
-                    determine_and_run_startup_sync()
+                    run_full_sync()
                 except Exception as sync_err:
-                    logger.warning('Startup sync skipped (database might not be migrated yet): %s', sync_err)
+                    logger.warning('Startup sync failed, the worker will retry: %s', sync_err)
 
                 start_background_sync_worker()
             except Exception as e:

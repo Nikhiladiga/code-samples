@@ -266,8 +266,10 @@ Background Worker (APScheduler thread running every 60s)
 
 1. **Real-time Sync**: On every POST/PUT/DELETE API request, the change hits PostgreSQL first, and is then immediately mirrored to Typesense.
 2. **Periodic Background Sync**: Runs every 60 seconds via `APScheduler` in a thread. Uses `updated_at > last_sync_time` to catch any database changes that happened outside the API or during server downtime.
-3. **Startup Sync**: On boot, if Typesense is empty, a full sync runs. If Typesense has documents, an incremental sync runs starting from epoch so missing records are backfilled.
-4. **Manual Sync**: `POST /sync/` triggers an on-demand full sync.
+3. **Startup Sync**: On startup the app reindexes active books and removes soft-deleted books from Typesense.
+4. **Manual Sync**: `POST /sync/` triggers the same full sync. A failed import or delete returns HTTP 500 and leaves the previous sync time intact.
+
+The app saves the start time of a run only after all batches succeed. Manual and scheduled runs share a lock within each process. If you run multiple processes, use a single sync worker.
 
 #### Memory-Safe Keyset Pagination
 
