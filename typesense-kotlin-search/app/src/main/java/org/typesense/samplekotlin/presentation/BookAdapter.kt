@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import java.util.Locale
 import org.typesense.samplekotlin.databinding.ItemBookBinding
 import org.typesense.samplekotlin.domain.model.Book
 
@@ -13,6 +14,11 @@ class BookAdapter : ListAdapter<Book, BookAdapter.BookViewHolder>(BookDiffCallba
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BookViewHolder {
         val binding = ItemBookBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // Two columns, minus the card's 6dp margin on each side
+        val coverWidth = (parent.width - parent.paddingStart - parent.paddingEnd) / 2 -
+            (12 * parent.resources.displayMetrics.density).toInt()
+        // Give the cover the 2:3 shape of a book cover, so centerCrop doesn't cut it off
+        binding.bookCoverImageView.layoutParams.height = coverWidth * 3 / 2
         return BookViewHolder(binding)
     }
 
@@ -23,10 +29,15 @@ class BookAdapter : ListAdapter<Book, BookAdapter.BookViewHolder>(BookDiffCallba
     class BookViewHolder(private val binding: ItemBookBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(book: Book) {
             binding.titleTextView.text = book.title
-            binding.authorsTextView.text = book.authors.joinToString(", ")
+            binding.authorsTextView.text = book.authors.joinToString(", ") { it.trim() }
             binding.yearTextView.text = book.publicationYear?.toString() ?: ""
-            binding.ratingBar.rating = book.averageRating?.toFloat() ?: 0f
-            
+
+            val rating = book.averageRating?.takeIf { it.isFinite() }?.coerceIn(0.0, 5.0) ?: 0.0
+            binding.starsTextView.text = "★".repeat(Math.round(rating).toInt())
+            binding.ratingTextView.text = String.format(
+                Locale.US, "%.1f (%,d ratings)", rating, book.ratingsCount ?: 0
+            )
+
             binding.bookCoverImageView.load(book.imageUrl) {
                 crossfade(true)
                 placeholder(android.R.color.darker_gray)

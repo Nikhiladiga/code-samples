@@ -4,7 +4,7 @@ A modern search bar application built with React Native (Expo) and Typesense, fe
 
 ## Tech Stack
 
-- React Native (Expo)
+- React Native (Expo SDK 58)
 - Typesense
 - react-instantsearch-core
 - typesense-instantsearch-adapter
@@ -12,7 +12,7 @@ A modern search bar application built with React Native (Expo) and Typesense, fe
 
 ## Prerequisites
 
-- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `>=22.0.0`.
+- Node.js 24 LTS (recommended) and npm 10+. Supported Node.js range: `^22.13.0 || ^24.3.0 || >=26.0.0`.
 - Docker (for running Typesense locally). Alternatively, you can use a Typesense Cloud cluster.
 - Expo Go app on your mobile device or an iOS/Android simulator.
 - Basic knowledge of React Native.
@@ -50,10 +50,13 @@ EXPO_PUBLIC_TYPESENSE_PROTOCOL=http
 - For Android emulator, use `10.0.2.2` as the host (this maps to `localhost` on your machine).
 - For iOS simulator, use `localhost` as the host.
 - For physical devices, use your machine's local IP address (e.g., `192.168.1.100`) or use Typesense Cloud cluster.
+- `.gitignore` already ignores `.env`, so your API key stays out of version control.
+- Expo writes `EXPO_PUBLIC_` values into the JavaScript bundle. Whenever you change `.env`, stop the development server and start it again with `npx expo start --clear`.
 
 ### 4. Project Structure
 
 ```text
+├── assets
 ├── components
 │   ├── BookCard.tsx
 │   ├── BookList.tsx
@@ -63,9 +66,14 @@ EXPO_PUBLIC_TYPESENSE_PROTOCOL=http
 │   └── Book.ts
 ├── utils
 │   └── typesense.ts
+├── .env
+├── .nvmrc
 ├── App.tsx
 ├── app.json
-└── package.json
+├── index.ts
+├── package-lock.json
+├── package.json
+└── tsconfig.json
 ```
 
 ### 5. Start the development server
@@ -78,7 +86,7 @@ This will start the Expo development server. You can then:
 
 - Scan the QR code with Expo Go app (Android) or Camera app (iOS).
 - Press `a` to open in Android emulator.
-- Press `i` to open in iOS simulator.
+- Press `i` to open in iOS simulator. Set `EXPO_PUBLIC_TYPESENSE_HOST=localhost` in `.env` first, then restart the server with `npx expo start --clear`.
 
 ### 6. Deployment
 

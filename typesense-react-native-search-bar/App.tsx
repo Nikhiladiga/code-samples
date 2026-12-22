@@ -21,7 +21,7 @@ function AppContent() {
         <View style={styles.grid}>
           <BookList />
         </View>
-        <StatusBar style="auto" />
+        <StatusBar style="dark" />
       </ScrollView>
     </View>
   );
@@ -40,7 +40,7 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#222",
+    backgroundColor: "#f9fafb",
   },
   grid: {
     flexDirection: "row",

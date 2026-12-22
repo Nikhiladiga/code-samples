@@ -1,6 +1,7 @@
 .searchContainer {
   max-width: 48rem;
   margin: 0 auto 2rem;
+  padding: 0 1.5rem;
 }
 
 .searchTitle {
@@ -23,7 +24,13 @@
   padding: 1rem 3rem;
   border-radius: 0.5rem;
   border: 2px solid #e5e7eb;
+  font-family: inherit;
   font-size: 1rem;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
 }
 
 .searchInput:focus {

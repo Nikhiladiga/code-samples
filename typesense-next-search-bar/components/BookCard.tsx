@@ -24,7 +24,7 @@ export const BookCard = ({ book }: BookCardProps) => {
             alt={title}
             className={styles.bookImage}
             onError={(e) => {
-              (e.target as HTMLImageElement).src = "/book-placeholder.png";
+              (e.target as HTMLImageElement).style.display = "none";
             }}
           />
         ) : (

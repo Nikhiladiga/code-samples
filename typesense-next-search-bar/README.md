@@ -36,7 +36,7 @@ npm ci
 Create a `.env.local` file in the project root with the following content:
 
 ```env
-NEXT_PUBLIC_TYPESENSE_API_KEY=xxx
+NEXT_PUBLIC_TYPESENSE_API_KEY=xyz
 NEXT_PUBLIC_TYPESENSE_HOST=localhost
 NEXT_PUBLIC_TYPESENSE_PORT=8108
 NEXT_PUBLIC_TYPESENSE_PROTOCOL=http

@@ -2,6 +2,7 @@
   width: 100%;
   text-align: center;
   position: relative;
+  overflow-x: clip;
   margin-top: 6rem;
   margin-bottom: 2rem;
 }

@@ -5,7 +5,9 @@ import Svg, { Circle, G, Ellipse } from "react-native-svg";
 export const Heading = () => {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Book Search</Text>
+      <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+        React Native Search Bar
+      </Text>
       <View style={styles.poweredBy}>
         <Text style={styles.poweredByText}>powered by </Text>
         <Text
@@ -15,7 +17,7 @@ export const Heading = () => {
           type<Text style={styles.typesenseBold}>sense</Text>
         </Text>
         <Text style={styles.poweredByText}> & </Text>
-        <ReactNativeLogo size={20} color="#61DAFB" />
+        <ReactNativeLogo size={20} color="#087EA4" />
       </View>
     </View>
   );
@@ -43,18 +45,16 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
     paddingHorizontal: 20,
   },
   title: {
-    fontSize: 40,
+    fontSize: 28,
     fontWeight: "800",
-    color: "#FFFFFF",
-    marginBottom: 12,
-    letterSpacing: 0.5,
-    textShadowColor: "rgba(0, 0, 0, 0.3)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    color: "#111827",
+    marginBottom: 10,
+    letterSpacing: 0.3,
   },
   poweredBy: {
     flexDirection: "row",
@@ -62,20 +62,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: "#ffffff",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: "#e5e7eb",
   },
   poweredByText: {
     fontSize: 14,
-    color: "#AAA",
+    color: "#4b5563",
     fontWeight: "400",
     marginRight: 4,
   },
   typesenseLink: {
     fontSize: 14,
-    color: "#FF6B9D",
+    color: "#e5426d",
     fontWeight: "600",
     marginRight: 4,
   },

@@ -11,9 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:text="Book Search"
-        android:textColor="@color/white"
-        android:textSize="48sp"
+        android:maxLines="1"
+        android:text="Kotlin Search Bar"
+        android:textColor="@color/text_primary"
+        android:textSize="28sp"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -66,10 +67,10 @@
         android:hint="Search books..."
         android:textColorHint="@color/text_secondary"
         android:imeOptions="actionSearch"
-        android:inputType="text"
+        android:inputType="text|textNoSuggestions"
         android:paddingHorizontal="16dp"
         android:paddingVertical="14dp"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="16sp" />
 
     <FrameLayout

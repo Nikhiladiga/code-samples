@@ -21,13 +21,11 @@
     "@angular/platform-browser": "22.3.4",
     "@angular/platform-browser-dynamic": "22.3.4",
     "@angular/router": "22.3.4",
-    "algoliasearch": "5.68.0",
     "instantsearch.js": "4.125.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1",
-    "typesense": "3.3.0",
     "typesense-instantsearch-adapter": "3.0.4",
-    "zone.js": "0.15.1"
+    "zone.js": "0.16.4"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "22.3.2",

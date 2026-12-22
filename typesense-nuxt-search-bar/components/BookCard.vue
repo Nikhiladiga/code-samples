@@ -89,6 +89,7 @@ const handleImageError = () => {
 
 .book-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -98,6 +99,7 @@ const handleImageError = () => {
   font-weight: 600;
   color: #111827;
   margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -120,7 +122,9 @@ const handleImageError = () => {
   margin-top: auto;
   padding-top: 0.5rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
 }
 
 .star-rating {
@@ -130,7 +134,6 @@ const handleImageError = () => {
 }
 
 .rating-text {
-  margin-left: 0.5rem;
   font-size: 0.75rem;
   color: #4b5563;
 }

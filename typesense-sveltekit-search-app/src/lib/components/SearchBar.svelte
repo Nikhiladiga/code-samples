@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { SearchService } from '../searchService.svelte';
+	import type { SearchService } from '../searchService.svelte';
 
-  interface Props {
-    searchService: Pick<SearchService, 'query' | 'refine'>;
-  }
+	interface Props {
+		searchService: Pick<SearchService, 'query' | 'refine'>;
+	}
 
 	let { searchService }: Props = $props();
 

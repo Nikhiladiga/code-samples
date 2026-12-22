@@ -5,7 +5,7 @@ export default function Heading() {
   return (
     <>
       <div class={s.Heading}>
-        <h1>Solid JS Search Bar</h1>
+        <h1>Solid.js Search Bar</h1>
         <div>
           powered by{" "}
           <a
@@ -20,7 +20,7 @@ export default function Heading() {
         </div>
       </div>
       <a
-        href="https://github.com/typesense/code-samples/typesense-solid-js-search"
+        href="https://github.com/typesense/code-samples/tree/master/typesense-solid-js-search"
         target="_blank"
         rel="noopener noreferrer"
         class={s.githubLink}

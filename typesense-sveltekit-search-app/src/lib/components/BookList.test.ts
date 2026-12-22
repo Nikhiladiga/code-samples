@@ -19,10 +19,10 @@ describe('BookList', () => {
 		render(BookList, {
 			props: {
 				searchService: {
-          hits: [book],
-          loading: true,
-          hasSearched: true,
-          nbHits: 1
+					hits: [book],
+					loading: true,
+					hasSearched: true,
+					nbHits: 1
 				}
 			}
 		});
@@ -35,10 +35,10 @@ describe('BookList', () => {
 		render(BookList, {
 			props: {
 				searchService: {
-          hits: [book],
-          loading: false,
-          hasSearched: true,
-          nbHits: 32
+					hits: [book],
+					loading: false,
+					hasSearched: true,
+					nbHits: 32
 				}
 			}
 		});
@@ -51,10 +51,10 @@ describe('BookList', () => {
 		render(BookList, {
 			props: {
 				searchService: {
-          hits: [],
-          loading: false,
-          hasSearched: true,
-          nbHits: 0
+					hits: [],
+					loading: false,
+					hasSearched: true,
+					nbHits: 0
 				}
 			}
 		});

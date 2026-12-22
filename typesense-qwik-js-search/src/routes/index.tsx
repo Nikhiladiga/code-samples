@@ -84,7 +84,7 @@ export default component$(() => {
   });
 
   return (
-    <div class="min-h-screen bg-gray-50 py-8 px-4" ref={containerRef}>
+    <div class="min-h-screen bg-gray-50 py-8 px-4 overflow-x-clip" ref={containerRef}>
       <div class="max-w-7xl mx-auto">
         <Heading />
         <div class="max-w-3xl mx-auto mb-8">

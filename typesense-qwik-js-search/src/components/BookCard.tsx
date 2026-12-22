@@ -39,8 +39,8 @@ export const BookCard = component$<BookCardProps>(({ book }) => {
           </div>
         )}
       </div>
-      <div class="flex-1 flex flex-col">
-        <h3 class="text-xl font-semibold text-gray-900 mb-2 line-clamp-2">
+      <div class="flex-1 min-w-0 flex flex-col">
+        <h3 class="text-xl font-semibold text-gray-900 mb-2 line-clamp-2 wrap-anywhere">
           {title}
         </h3>
         <p class="text-gray-600 mb-1 text-sm">
@@ -51,14 +51,14 @@ export const BookCard = component$<BookCardProps>(({ book }) => {
             Published: {publication_year}
           </p>
         )}
-        <div class="mt-auto pt-2 flex items-center">
+        <div class="mt-auto pt-2 flex flex-col items-start gap-1">
           {hasRating ? (
             <>
               <div class="text-amber-500 text-lg leading-none">
                 {"★".repeat(starCount)}
                 {"☆".repeat(5 - starCount)}
               </div>
-              <span class="ml-2 text-xs text-gray-600">
+              <span class="text-xs text-gray-600">
                 {typeof average_rating === "number"
                   ? average_rating.toFixed(1)
                   : "0.0"}{" "}

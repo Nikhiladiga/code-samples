@@ -6,5 +6,6 @@ data class Book(
     val authors: List<String>,
     val publicationYear: Int?,
     val imageUrl: String?,
-    val averageRating: Double?
+    val averageRating: Double?,
+    val ratingsCount: Int?
 )

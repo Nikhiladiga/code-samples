@@ -9,17 +9,22 @@ export const SearchInput = () => {
     <TextInput
       style={styles.searchInput}
       placeholder="Search books..."
-      placeholderTextColor="#999"
+      placeholderTextColor="#9ca3af"
       value={query}
       onChangeText={refine}
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
     />
   );
 };
 
 const styles = StyleSheet.create({
   searchInput: {
-    backgroundColor: "#444",
-    color: "white",
+    backgroundColor: "#ffffff",
+    color: "#111827",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
     padding: 15,
     borderRadius: 8,
     marginHorizontal: 20,

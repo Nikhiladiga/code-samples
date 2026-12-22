@@ -13,7 +13,6 @@ class TypesenseBookRepository(private val client: Client) : BookRepository {
         val searchParameters = SearchParameters()
             .q(query)
             .queryBy("title,authors")
-            .sortBy("average_rating:desc")
 
         val searchResult = client.collections("books").documents().search(searchParameters)
 
@@ -23,9 +22,10 @@ class TypesenseBookRepository(private val client: Client) : BookRepository {
                 id = document["id"]?.toString() ?: "",
                 title = document["title"]?.toString() ?: "",
                 authors = (document["authors"] as? List<*>)?.map { it.toString() } ?: emptyList(),
-                publicationYear = (document["publication_year"] as? Double)?.toInt(),
+                publicationYear = (document["publication_year"] as? Number)?.toInt(),
                 imageUrl = document["image_url"]?.toString(),
-                averageRating = document["average_rating"] as? Double
+                averageRating = (document["average_rating"] as? Number)?.toDouble(),
+                ratingsCount = (document["ratings_count"] as? Number)?.toInt()
             )
         } ?: emptyList()
     }

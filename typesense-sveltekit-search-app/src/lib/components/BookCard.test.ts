@@ -5,7 +5,7 @@ import BookCard from './BookCard.svelte';
 afterEach(cleanup);
 
 describe('BookCard', () => {
-  it('shows the same book details as the Solid card', () => {
+	it('shows the same book details as the Solid card', () => {
 		render(BookCard, {
 			props: {
 				book: {
@@ -24,25 +24,25 @@ describe('BookCard', () => {
 		expect(screen.getByText('J.K. Rowling')).toBeTruthy();
 		expect(screen.getByText('4.4 (4,602,479 ratings)')).toBeTruthy();
 		expect(screen.getByText('Published: 1997')).toBeTruthy();
-    expect(document.body.textContent).not.toContain('☆');
-  });
+		expect(document.body.textContent).not.toContain('☆');
+	});
 
-  it('omits the cover region when a book has no image', () => {
-    const { container } = render(BookCard, {
-      props: {
-        book: {
-          id: '2',
-          title: 'A Book Without a Cover',
-          authors: ['Example Author'],
-          publication_year: 2020,
-          average_rating: 4,
-          image_url: '',
-          ratings_count: 10
-        }
-      }
-    });
+	it('omits the cover region when a book has no image', () => {
+		const { container } = render(BookCard, {
+			props: {
+				book: {
+					id: '2',
+					title: 'A Book Without a Cover',
+					authors: ['Example Author'],
+					publication_year: 2020,
+					average_rating: 4,
+					image_url: '',
+					ratings_count: 10
+				}
+			}
+		});
 
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('.bookImageContainer')).toBeNull();
-  });
+		expect(container.querySelector('img')).toBeNull();
+		expect(container.querySelector('.bookImageContainer')).toBeNull();
+	});
 });

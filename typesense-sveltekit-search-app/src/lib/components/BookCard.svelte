@@ -9,11 +9,11 @@
 </script>
 
 <div class="bookCard">
-  {#if book.image_url}
-    <div class="bookImageContainer">
-      <img src={book.image_url} alt={`Cover of ${book.title}`} class="bookImage" />
-    </div>
-  {/if}
+	{#if book.image_url}
+		<div class="bookImageContainer">
+			<img src={book.image_url} alt={`Cover of ${book.title}`} class="bookImage" />
+		</div>
+	{/if}
 	<div class="bookInfo">
 		<h3 class="bookTitle">{book.title}</h3>
 		<p class="bookAuthor">{book.authors?.join(', ') || 'Unknown Author'}</p>
@@ -67,6 +67,7 @@
 
 	.bookInfo {
 		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 	}
@@ -76,6 +77,7 @@
 		font-weight: 600;
 		color: #111827;
 		margin-bottom: 0.5rem;
+		overflow-wrap: anywhere;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -99,7 +101,9 @@
 		margin-top: auto;
 		padding-top: 0.5rem;
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.25rem;
 	}
 
 	.starRating {
@@ -109,7 +113,6 @@
 	}
 
 	.ratingText {
-		margin-left: 0.5rem;
 		font-size: 0.75rem;
 		color: #4b5563;
 	}

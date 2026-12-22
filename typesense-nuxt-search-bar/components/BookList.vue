@@ -24,21 +24,9 @@ import BookCard from "./BookCard.vue";
 <style scoped>
 .book-list {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   gap: 1.5rem;
   padding: 1.5rem 0;
-}
-
-@media (min-width: 768px) {
-  .book-list {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .book-list {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 
 .empty-state {

@@ -1,6 +1,6 @@
 <template>
   <div class="Heading">
-    <h1>NuxtJS Search Bar</h1>
+    <h1>Nuxt.js Search Bar</h1>
     <div>
       powered by
       <a
@@ -44,7 +44,7 @@
     </div>
   </div>
   <a
-    href="https://github.com/typesense/code-samples/tree/main/typesense-nuxt-search-bar"
+    href="https://github.com/typesense/code-samples/tree/master/typesense-nuxt-search-bar"
     target="_blank"
     rel="noopener noreferrer"
     id="githubLink"
