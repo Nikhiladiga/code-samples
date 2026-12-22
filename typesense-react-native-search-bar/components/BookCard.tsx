@@ -3,6 +3,10 @@ import { View, Image, Text, StyleSheet, Dimensions } from "react-native";
 import { Book } from "../types/Book";
 
 export const BookCard = ({ book }: { book: Book }) => {
+  const value = book.average_rating ?? 0;
+  const rating = Number.isFinite(value) ? Math.min(5, Math.max(0, value)) : 0;
+  const count = book.ratings_count ?? 0;
+
   return (
     <View key={book.id} style={styles.card}>
       <Image
@@ -20,11 +24,11 @@ export const BookCard = ({ book }: { book: Book }) => {
         <Text style={styles.year}>{book.publication_year}</Text>
         <View style={styles.ratingContainer}>
           <Text style={styles.stars}>
-            {"★".repeat(Math.round(book.average_rating || 0))}
+            {"★".repeat(Math.round(rating))}
           </Text>
           <Text style={styles.ratingText}>
-            {book.average_rating?.toFixed(1)} (
-            {book.ratings_count?.toLocaleString("en-US")} ratings)
+            {rating.toFixed(1)} (
+            {count.toLocaleString("en-US")} ratings)
           </Text>
         </View>
       </View>
