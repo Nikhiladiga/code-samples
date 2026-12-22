@@ -11,7 +11,11 @@ const router = Router();
 // Accept a single author as shorthand, but never store non-string authors.
 router.use((req, res, next) => {
   if (req.method === 'POST' || req.method === 'PUT') {
-    const authors = req.body?.authors;
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      res.status(400).json({ error: 'Expected a single book object' });
+      return;
+    }
+    const authors = req.body.authors;
     if (typeof authors === 'string') {
       req.body.authors = [authors];
     } else if (authors !== undefined &&

@@ -11,6 +11,16 @@ function stub(name, exports) {
   require.cache[filename] = { filename, loaded: true, exports };
 }
 
+const isDrizzle = require('node:fs').existsSync('dist/db/schema.js');
+if (isDrizzle) {
+  test('Drizzle stores sync timestamps as instants across database time zones', () => {
+    const { books } = app('./db/schema');
+    for (const column of [books.createdAt, books.updatedAt, books.deletedAt]) {
+      assert.equal(column.getSQLType(), 'timestamp with time zone');
+    }
+  });
+}
+
 const pages = [];
 const read = async () => {
   assert.ok(pages.length, 'unexpected page requested');
@@ -91,6 +101,17 @@ test('startup and committed deletes tolerate a Typesense outage', async t => {
     body: JSON.stringify({ title: 'Bad', authors: [{ name: 'Ann' }] }),
   });
   assert.equal(invalid.status, 400);
+  if (isDrizzle) {
+    // Drizzle accepts arrays as bulk inserts, but this route indexes one book.
+    for (const method of ['POST', 'PUT']) {
+      const batch = await fetch(method === 'POST' ? url : url + '/4', {
+        method, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify([{ title: 'First' }, { title: 'Bad', authors: [{ name: 'Ann' }] }]),
+      });
+      assert.equal(batch.status, 400);
+      assert.equal((await batch.json()).error, 'Expected a single book object');
+    }
+  }
   const response = await fetch(url + '/4', { method: 'DELETE' });
   assert.equal(response.status, 204);
   assert.ok(deleted);

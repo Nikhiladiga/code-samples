@@ -9,9 +9,9 @@ export const books = pgTable('books', {
   averageRating: decimal('average_rating', { precision: 3, scale: 2 }),
   imageUrl: varchar('image_url', { length: 255 }),
   ratingsCount: integer('ratings_count'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').default(sql`CURRENT_TIMESTAMP`).$onUpdate(() => sql`CURRENT_TIMESTAMP`).notNull(),
-  deletedAt: timestamp('deleted_at'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).$onUpdate(() => sql`CURRENT_TIMESTAMP`).notNull(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
 
 export type Book = typeof books.$inferSelect;
