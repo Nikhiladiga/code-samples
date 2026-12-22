@@ -49,18 +49,13 @@ public class BookService {
 
     @Transactional(readOnly = true)
     public Page<Book> findUpdatedSince(Instant since, int page, int pageSize) {
-        return bookRepository.findByUpdatedAtAfterOrderByUpdatedAtAsc(
+        return bookRepository.findByUpdatedAtAfterOrderByUpdatedAtAscIdAsc(
                 since, PageRequest.of(page - 1, pageSize));
     }
 
     @Transactional(readOnly = true)
     public long countUpdatedSince(Instant since) {
         return bookRepository.countByUpdatedAtAfter(since);
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<Instant> findLatestUpdatedAt() {
-        return bookRepository.findLatestUpdatedAt();
     }
 
     @Transactional(readOnly = true)

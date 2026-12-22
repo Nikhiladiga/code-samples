@@ -187,12 +187,9 @@ Async Sync → Typesense (Search Index)
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+##### 1. Startup Sync
 
-On application startup (`ApplicationReadyEvent`), the scheduler checks whether the Typesense collection already has documents:
-
-- **Typesense is empty**: Seeds `lastSyncTime` to epoch and runs a full sync.
-- **Typesense already has data**: Seeds `lastSyncTime` from `MAX(updated_at)` of the books table, then runs an incremental sync.
+On startup, the scheduler reindexes active books and removes soft-deleted books from Typesense. This picks up changes made while the app was offline.
 
 ##### 2. Real-time Sync (Async)
 

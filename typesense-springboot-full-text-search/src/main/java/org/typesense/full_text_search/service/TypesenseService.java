@@ -16,7 +16,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.typesense.api.Client;
 import org.typesense.api.FieldTypes;
-import org.typesense.model.CollectionResponse;
 import org.typesense.model.CollectionSchema;
 import org.typesense.model.DeleteDocumentsParameters;
 import org.typesense.model.Field;
@@ -25,6 +24,7 @@ import org.typesense.model.IndexAction;
 import org.typesense.model.SearchParameters;
 import org.typesense.model.SearchResult;
 import org.typesense.full_text_search.model.Book;
+import tools.jackson.databind.json.JsonMapper;
 
 
 @Service
@@ -34,6 +34,7 @@ public class TypesenseService {
 
     private final Client client;
     private final BookService bookService;
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Value("${typesense.collection-name}")
     private String collectionName;
@@ -53,6 +54,13 @@ public class TypesenseService {
     public TypesenseService(Client client, BookService bookService) {
         this.client = client;
         this.bookService = bookService;
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void validateSyncSettings() {
+        if (batchSize < 1 || pageSize < 1) {
+            throw new IllegalArgumentException("Sync batch size and page size must be positive");
+        }
     }
 
     // --- Sync state accessors (thread-safe) ---
@@ -98,15 +106,6 @@ public class TypesenseService {
         }
     }
 
-    public long collectionDocumentCount() {
-        try {
-            CollectionResponse response = client.collections(collectionName).retrieve();
-            return response.getNumDocuments() != null ? response.getNumDocuments() : 0;
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
     // --- Search ---
 
     public SearchResult search(String query) throws Exception {
@@ -148,6 +147,9 @@ public class TypesenseService {
 
             String response = client.collections(collectionName).documents().import_(jsonl, importParams);
             int[] counts = countImportResults(response);
+            if (counts[0] + counts[1] != books.getNumberOfElements()) {
+                throw new IllegalStateException("Incomplete Typesense import response");
+            }
             totalSuccess += counts[0];
             totalFailure += counts[1];
 
@@ -165,19 +167,19 @@ public class TypesenseService {
     // --- Soft delete sync ---
 
     public int syncSoftDeletesToTypesense(Instant since) throws Exception {
+        if (!enableSoftDelete) return 0;
         List<Book> deletedBooks = bookService.findDeletedSince(since);
         if (deletedBooks.isEmpty()) return 0;
 
-        String idFilter = deletedBooks.stream()
-                .map(Book::getTypesenseId)
-                .collect(Collectors.joining(","));
-        String filterBy = "id:[" + idFilter + "]";
-
-        log.info("Deleting {} documents from Typesense", deletedBooks.size());
-
-        DeleteDocumentsParameters params = new DeleteDocumentsParameters();
-        params.filterBy(filterBy);
-        client.collections(collectionName).documents().delete(params);
+        for (int start = 0; start < deletedBooks.size(); start += batchSize) {
+            int end = Math.min(start + batchSize, deletedBooks.size());
+            String ids = deletedBooks.subList(start, end).stream()
+                    .map(Book::getTypesenseId)
+                    .collect(Collectors.joining(","));
+            DeleteDocumentsParameters params = new DeleteDocumentsParameters();
+            params.filterBy("id:=[" + ids + "]");
+            client.collections(collectionName).documents().delete(params);
+        }
 
         log.info("Successfully deleted {} documents from Typesense", deletedBooks.size());
         return deletedBooks.size();
@@ -222,38 +224,16 @@ public class TypesenseService {
 
     private String booksToJsonl(List<Book> books) {
         return books.stream()
-                .map(this::bookToJsonLine)
+                .map(this::bookToDocument)
+                .map(JSON::writeValueAsString)
                 .collect(Collectors.joining("\n"));
-    }
-
-    private String bookToJsonLine(Book book) {
-        String authors = "[]";
-        if (book.getAuthors() != null && !book.getAuthors().isEmpty()) {
-            authors = "[" + book.getAuthors().stream()
-                    .map(a -> "\"" + escapeJson(a) + "\"")
-                    .collect(Collectors.joining(",")) + "]";
-        }
-        return "{" +
-                "\"id\":\"" + escapeJson(book.getTypesenseId()) + "\"," +
-                "\"title\":\"" + escapeJson(book.getTitle() != null ? book.getTitle() : "") + "\"," +
-                "\"authors\":" + authors + "," +
-                "\"publication_year\":" + (book.getPublicationYear() != null ? book.getPublicationYear() : 0) + "," +
-                "\"average_rating\":" + (book.getAverageRating() != null ? book.getAverageRating() : 0.0) + "," +
-                "\"image_url\":\"" + escapeJson(book.getImageUrl() != null ? book.getImageUrl() : "") + "\"," +
-                "\"ratings_count\":" + (book.getRatingsCount() != null ? book.getRatingsCount() : 0) +
-                "}";
-    }
-
-    private static String escapeJson(String value) {
-        if (value == null) return "";
-        return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
     }
 
     private int[] countImportResults(String response) {
         int success = 0, failure = 0;
         if (response == null || response.isBlank()) return new int[]{success, failure};
         for (String line : response.split("\n")) {
-            if (line.contains("\"success\":true")) {
+            if (JSON.readTree(line).path("success").asBoolean(false)) {
                 success++;
             } else {
                 failure++;

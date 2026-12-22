@@ -9,7 +9,6 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.typesense.full_text_search.service.BookService;
 import org.typesense.full_text_search.service.TypesenseService;
 
 @Component
@@ -18,12 +17,10 @@ public class TypesenseSyncScheduler {
     private static final Logger log = LoggerFactory.getLogger(TypesenseSyncScheduler.class);
 
     private final TypesenseService typesenseService;
-    private final BookService bookService;
     private final AtomicBoolean initialSyncDone = new AtomicBoolean(false);
 
-    public TypesenseSyncScheduler(TypesenseService typesenseService, BookService bookService) {
+    public TypesenseSyncScheduler(TypesenseService typesenseService) {
         this.typesenseService = typesenseService;
-        this.bookService = bookService;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -38,18 +35,8 @@ public class TypesenseSyncScheduler {
         typesenseService.setSyncWorkerRunning(true);
 
         try {
-            long docCount = typesenseService.collectionDocumentCount();
-            if (docCount > 0) {
-                bookService.findLatestUpdatedAt().ifPresent(latest -> {
-                    typesenseService.setLastSyncTime(latest);
-                    log.info("Typesense already populated, seeding sync time from DB: {}", latest);
-                });
-            } else {
-                log.info("Typesense collection is empty, will run full sync");
-            }
-
-            Instant lastSyncTime = typesenseService.getLastSyncTime();
-            Instant newSyncTime = typesenseService.syncBooksToTypesense(lastSyncTime);
+            Instant newSyncTime = typesenseService.syncBooksToTypesense(Instant.EPOCH);
+            typesenseService.syncSoftDeletesToTypesense(Instant.EPOCH);
             typesenseService.setLastSyncTime(newSyncTime);
             log.info("Initial sync completed at {}", newSyncTime);
         } catch (Exception e) {
