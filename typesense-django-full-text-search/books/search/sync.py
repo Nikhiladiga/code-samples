@@ -3,13 +3,15 @@ import datetime
 import threading
 from django.utils import timezone
 from .client import typesense_client
-from .collections import BOOKS_COLLECTION_NAME
+from .collections import BOOKS_COLLECTION_NAME, initialize_typesense
 
 logger = logging.getLogger(__name__)
 
 # Thread-safe sync state
 _sync_lock = threading.Lock()
-_last_sync_time = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+_run_lock = threading.Lock()
+_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+_last_sync_time = _EPOCH
 
 BATCH_SIZE = 1000
 
@@ -34,95 +36,64 @@ def _map_book_to_document(book):
     }
 
 def run_full_sync():
-    logger.info('Running full sync...')
-    from books.models import Book
-
-    last_id = 0
-    total_processed = 0
-
-    while True:
-        try:
-            books = list(Book.objects.filter(id__gt=last_id).order_by('id')[:BATCH_SIZE])
-        except Exception as err:
-            logger.error('Database error during full sync fetching: %s', err)
-            break
-
-        if not books:
-            break
-
-        last_id = books[-1].id
-        documents = [_map_book_to_document(b) for b in books]
-
-        try:
-            typesense_client.collections[BOOKS_COLLECTION_NAME].documents.import_(documents, {'action': 'upsert'})
-            total_processed += len(documents)
-            logger.info('Full sync: Processed %d books.', total_processed)
-        except Exception as err:
-            logger.error('Error importing documents during full sync: %s', err)
-            break
-
-    _set_last_sync_time(timezone.now())
-    logger.info('Full sync completed.')
+    with _run_lock:
+        _sync_books()
 
 def run_incremental_sync():
-    sync_started_at = timezone.now()
-    current_last_sync = get_last_sync_time()
+    with _run_lock:
+        _sync_books(get_last_sync_time())
 
-    logger.info('Running incremental sync since %s...', current_last_sync.isoformat())
+def _sync_books(since=None):
     from books.models import Book
 
-    # 1. Upsert newly created or updated books — paginated
-    last_id = 0
-    total_upserted = 0
+    if get_last_sync_time() == _EPOCH:
+        initialize_typesense(typesense_client)
 
+    sync_started_at = timezone.now()
+    collection = typesense_client.collections[BOOKS_COLLECTION_NAME]
+    active = Book.objects.all()
+    deleted = Book.all_objects.filter(deleted_at__isnull=False)
+    if since is None:
+        logger.info('Running full sync...')
+    else:
+        logger.info('Running incremental sync since %s...', since.isoformat())
+        active = active.filter(updated_at__gt=since)
+        deleted = deleted.filter(deleted_at__gt=since)
+
+    import_failed = False
+    last_id = 0
     while True:
-        batch = list(
-            Book.objects.filter(updated_at__gt=current_last_sync, id__gt=last_id)
-            .order_by('id')[:BATCH_SIZE]
-        )
+        batch = list(active.filter(id__gt=last_id).order_by('id')[:BATCH_SIZE])
         if not batch:
             break
-
         last_id = batch[-1].id
-        documents = [_map_book_to_document(b) for b in batch]
-
+        documents = [_map_book_to_document(book) for book in batch]
         try:
-            typesense_client.collections[BOOKS_COLLECTION_NAME].documents.import_(documents, {'action': 'upsert'})
-            total_upserted += len(documents)
-        except Exception as err:
-            logger.error('Error upserting documents in incremental sync: %s', err)
+            results = collection.documents.import_(documents, {'action': 'upsert'})
+        except Exception:
+            logger.exception('Import failed for books %s through %s', batch[0].id, batch[-1].id)
+            import_failed = True
+            continue
+        if len(results) != len(documents):
+            logger.error('Incomplete Typesense import response through book %s', last_id)
+            import_failed = True
+        for book, result in zip(batch, results):
+            if not result.get('success'):
+                logger.error('Typesense rejected book %s: %s', book.id, result.get('error'))
+                import_failed = True
 
-    if total_upserted:
-        logger.info('Incremental sync: Upserted %d books.', total_upserted)
+    last_id = 0
+    while True:
+        ids = list(deleted.filter(id__gt=last_id).order_by('id')
+                   .values_list('id', flat=True)[:BATCH_SIZE])
+        if not ids:
+            break
+        collection.documents.delete({'filter_by': f'id:=[{",".join(map(str, ids))}]'})
+        last_id = ids[-1]
 
-    # 2. Delete soft-deleted books
-    deleted_books = Book.all_objects.filter(deleted_at__gt=current_last_sync)
+    if import_failed:
+        raise RuntimeError('Failed to index one or more books')
 
-    if deleted_books.exists():
-        for book in deleted_books:
-            try:
-                typesense_client.collections[BOOKS_COLLECTION_NAME].documents[str(book.id)].delete()
-                logger.info('Incremental sync: Deleted book %d from Typesense.', book.id)
-            except Exception as err:
-                if not (hasattr(err, 'status_code') and err.status_code == 404):
-                    logger.error('Error deleting book %d from Typesense: %s', book.id, err)
-
+    # Only advance after every import and deletion succeeds.
     _set_last_sync_time(sync_started_at)
-    logger.info('Incremental sync completed.')
-
-def determine_and_run_startup_sync():
-    from books.models import Book
-
-    try:
-        search_stats = typesense_client.collections[BOOKS_COLLECTION_NAME].retrieve()
-        doc_count = search_stats.get('num_documents', 0)
-
-        if doc_count == 0:
-            run_full_sync()
-        else:
-            # Set last_sync_time to epoch so incremental sync picks up
-            # any records that may have been missed while Typesense was down.
-            _set_last_sync_time(datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc))
-            run_incremental_sync()
-    except Exception as error:
-        logger.error('Error during startup sync: %s', error)
+    logger.info('%s sync completed.', 'Full' if since is None else 'Incremental')

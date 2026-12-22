@@ -55,7 +55,7 @@ def fetch_motn_info(movie_id: str) -> dict:
     info = {
         "poster_url": None,
         "watch_providers": {
-            "streaming": [], 
+            "streaming": [],
             "rent": [],
             "buy": []
         }
@@ -75,7 +75,7 @@ def fetch_motn_info(movie_id: str) -> dict:
         resp = _motn_get(url, headers)
         if resp and resp.status_code == 200:
             data = resp.json()
-            
+
             # Fetch poster
             image_set = data.get("imageSet", {})
             vertical_poster = image_set.get("verticalPoster", {})
@@ -84,18 +84,18 @@ def fetch_motn_info(movie_id: str) -> dict:
             # Fetch watch providers for US
             streaming_options = data.get("streamingOptions", {})
             us_providers = streaming_options.get("us", [])
-            
+
             for provider in us_providers:
                 service_name = provider.get("service", {}).get("name", "")
                 stream_type = provider.get("type", "")
-                
+
                 if stream_type == "subscription":
                     info["watch_providers"]["streaming"].append(service_name)
                 elif stream_type == "rent":
                     info["watch_providers"]["rent"].append(service_name)
                 elif stream_type == "buy":
                     info["watch_providers"]["buy"].append(service_name)
-                    
+
             # Deduplicate provider lists
             for k in info["watch_providers"]:
                 info["watch_providers"][k] = list(set(info["watch_providers"][k]))

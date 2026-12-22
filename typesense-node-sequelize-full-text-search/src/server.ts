@@ -3,7 +3,7 @@ import cors from 'cors';
 import { env } from './config/env';
 import { sequelize } from './config/database';
 import { initializeTypesense } from './search/collections';
-import { determineAndRunStartupSync } from './search/sync';
+import { runFullSync } from './search/sync';
 import { startBackgroundSyncWorker } from './search/worker';
 
 import booksRouter from './routes/books';
@@ -24,7 +24,7 @@ async function startServer() {
     console.log('Connecting to PostgreSQL database...');
     await sequelize.authenticate();
     // In production, use migrations instead of sync()
-    await sequelize.sync(); 
+    await sequelize.sync();
     console.log('Database connected and models synced.');
 
     // 2. Initialize Typesense
@@ -33,7 +33,11 @@ async function startServer() {
 
     // 3. Run Startup Sync
     console.log('Running startup sync...');
-    await determineAndRunStartupSync();
+    try {
+      await runFullSync();
+    } catch (error) {
+      console.error('Startup sync failed. The worker will retry.', error);
+    }
 
     // 4. Start Background Worker
     startBackgroundSyncWorker();

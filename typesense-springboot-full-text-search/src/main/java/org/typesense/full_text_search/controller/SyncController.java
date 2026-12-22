@@ -22,18 +22,14 @@ public class SyncController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> triggerSync() {
-        Instant lastSyncTime = typesenseService.getLastSyncTime();
-
         try {
-            Instant newSyncTime = typesenseService.syncBooksToTypesense(lastSyncTime);
-            int deletedCount = typesenseService.syncSoftDeletesToTypesense(lastSyncTime);
-            typesenseService.setLastSyncTime(newSyncTime);
+            var result = typesenseService.runSync();
 
             return ResponseEntity.ok(Map.of(
                     "message", "Sync completed",
-                    "newSyncTime", newSyncTime.toString(),
+                    "newSyncTime", result.startedAt().toString(),
                     "syncedAt", Instant.now().toString(),
-                    "deletedBooks", deletedCount
+                    "deletedBooks", result.deletedBooks()
             ));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of(

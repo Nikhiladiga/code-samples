@@ -15,6 +15,17 @@ class BookViewTest(TestCase):
             publication_year=2020,
         )
 
+    def test_invalid_authors_are_rejected_before_saving(self, mock_delete, mock_sync):
+        payload = {'title': 'Bad', 'authors': [{'name': 'Ann'}]}
+        response = self.client.post('/books/', payload, content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Book.objects.filter(title='Bad').exists())
+        response = self.client.put(f'/books/{self.book.pk}/', payload, content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.authors, ['Author One'])
+        mock_sync.assert_not_called()
+
     def test_list_books(self, mock_delete, mock_sync):
         response = self.client.get('/books/')
         self.assertEqual(response.status_code, 200)

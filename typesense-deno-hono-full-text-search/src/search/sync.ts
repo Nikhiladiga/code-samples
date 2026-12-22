@@ -67,133 +67,82 @@ async function importBatch(documents: BookDocument[]): Promise<number> {
   const results = await typesenseClient
     .collections<BookDocument>(BOOKS_COLLECTION_NAME)
     .documents()
-    .import(documents, { action: 'upsert' });
+    .import(documents, { action: 'upsert', throwOnFail: false });
 
-  const failures = (Array.isArray(results) ? results : []).filter((result) => !result.success);
-  if (failures.length > 0) {
-    for (const failure of failures.slice(0, 5)) {
-      console.error(`Import rejected a document: ${failure.error}`);
-    }
-    throw new Error(`${failures.length} of ${documents.length} documents failed to import`);
+  if (results.length !== documents.length) throw new Error('Incomplete Typesense import response');
+  let imported = 0;
+  for (const [i, result] of results.entries()) {
+    if (result.success) imported++;
+    else console.error('Import rejected book', documents[i].id, result.error);
   }
-  return documents.length;
+  return imported;
 }
 
-export async function runFullSync(): Promise<SyncResult> {
+export function runFullSync(): Promise<SyncResult> {
+  return syncBooks();
+}
+
+export function runIncrementalSync(): Promise<SyncResult> {
+  return syncBooks(lastSyncTime);
+}
+
+async function syncBooks(since?: Date): Promise<SyncResult> {
   const startedAt = await dbNow();
-  console.log(`Full sync started, stamped ${startedAt.toISOString()}`);
-
-  let lastId = 0;
-  let upserted = 0;
-  let failed = false;
-
-  while (true) {
-    let batch: Book[];
-    try {
-      batch = await fetchActiveBooksAfterId(lastId, BATCH_SIZE);
-    } catch (error) {
-      console.error('Full sync: database read failed:', error);
-      failed = true;
-      break;
-    }
-
-    if (batch.length === 0) break;
-    lastId = batch[batch.length - 1].id;
-
-    try {
-      upserted += await importBatch(batch.map(mapBookToDocument));
-      console.log(`Full sync: ${upserted} books indexed so far.`);
-    } catch (error) {
-      console.error('Full sync: Typesense import failed:', error);
-      failed = true;
-      break;
-    }
-  }
-
-  if (failed) {
-    console.warn(
-      `Full sync incomplete after ${upserted} books; last sync time stays at ${lastSyncTime.toISOString()}`,
-    );
+  if (since) {
+    console.log(`Incremental sync started for changes after ${since.toISOString()}`);
   } else {
-    lastSyncTime = startedAt;
-    console.log(`Full sync completed: ${upserted} books indexed.`);
+    console.log(`Full sync started, stamped ${startedAt.toISOString()}`);
   }
-
-  return { startedAt, upserted, deleted: 0, failed };
-}
-
-export async function runIncrementalSync(): Promise<SyncResult> {
-  const startedAt = await dbNow();
-  const since = lastSyncTime;
-  console.log(`Incremental sync started for changes after ${since.toISOString()}`);
 
   let upserted = 0;
   let deleted = 0;
   let failed = false;
+  try {
+    let lastId = 0;
+    while (true) {
+      const batch = since
+        ? await fetchBooksUpdatedSince(since, lastId, BATCH_SIZE)
+        : await fetchActiveBooksAfterId(lastId, BATCH_SIZE);
+      if (batch.length === 0) break;
 
-  let lastUpsertId = 0;
-  while (!failed) {
-    let batch: Book[];
-    try {
-      batch = await fetchBooksUpdatedSince(since, lastUpsertId, BATCH_SIZE);
-    } catch (error) {
-      console.error('Incremental sync: database read failed during upsert phase:', error);
-      failed = true;
-      break;
-    }
-
-    if (batch.length === 0) break;
-    lastUpsertId = batch[batch.length - 1].id;
-
-    try {
-      upserted += await importBatch(batch.map(mapBookToDocument));
-    } catch (error) {
-      console.error('Incremental sync: Typesense import failed:', error);
-      failed = true;
-      break;
-    }
-  }
-
-  let lastDeleteId = 0;
-  while (!failed) {
-    let batch: { id: number }[];
-    try {
-      batch = await fetchBooksDeletedSince(since, lastDeleteId, BATCH_SIZE);
-    } catch (error) {
-      console.error('Incremental sync: database read failed during delete phase:', error);
-      failed = true;
-      break;
-    }
-
-    if (batch.length === 0) break;
-    lastDeleteId = batch[batch.length - 1].id;
-
-    for (const row of batch) {
       try {
-        await deleteBookDocument(row.id);
-        deleted++;
+        const imported = await importBatch(batch.map(mapBookToDocument));
+        upserted += imported;
+        if (imported !== batch.length) failed = true;
       } catch (error) {
-        console.error(`Incremental sync: failed to delete document ${row.id}:`, error);
         failed = true;
-        break;
+        console.error('Import failed for batch starting at book', batch[0].id, error);
       }
+      lastId = batch[batch.length - 1].id;
+      if (!since) console.log(`Full sync: ${upserted} books indexed so far.`);
     }
+
+    // A full sync must also remove books that were soft-deleted in PostgreSQL.
+    let lastDeleteId = 0;
+    while (true) {
+      const batch = await fetchBooksDeletedSince(since ?? EPOCH, lastDeleteId, BATCH_SIZE);
+      if (batch.length === 0) break;
+
+      const ids = batch.map((row) => row.id);
+      const result = await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().delete({
+        filter_by: `id:=[${ids.join(',')}]`,
+      });
+      deleted += result.num_deleted;
+      lastDeleteId = batch[batch.length - 1].id;
+    }
+  } catch (error) {
+    console.error('Sync failed. Keeping the previous sync time for the next retry.', error);
+    return { startedAt, upserted, deleted, failed: true };
   }
 
-  if (failed) {
-    console.warn(
-      `Incremental sync incomplete; last sync time stays at ${lastSyncTime.toISOString()} so the next run retries it`,
-    );
+  if (failed) return { startedAt, upserted, deleted, failed };
+  lastSyncTime = startedAt;
+  if (since) {
+    console.log(`Incremental sync completed: ${upserted} upserted, ${deleted} deleted.`);
   } else {
-    lastSyncTime = startedAt;
-    if (upserted || deleted) {
-      console.log(`Incremental sync completed: ${upserted} upserted, ${deleted} deleted.`);
-    } else {
-      console.log('Incremental sync completed: no changes.');
-    }
+    console.log(`Full sync completed: ${upserted} books indexed.`);
   }
-
-  return { startedAt, upserted, deleted, failed };
+  return { startedAt, upserted, deleted, failed: false };
 }
 
 export async function determineAndRunStartupSync(): Promise<void> {

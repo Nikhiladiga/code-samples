@@ -3,31 +3,31 @@ import { prisma } from '../config/database';
 import type { Book } from '@prisma/client';
 import { typesenseClient } from '../search/client';
 import { BOOKS_COLLECTION_NAME } from '../search/collections';
+import { mapBookToTypesense } from '../search/sync';
 
 const router = Router();
 
-// Helper for real-time async sync
+// Accept a single author as shorthand, but never store non-string authors.
+router.use((req, res, next) => {
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const authors = req.body?.authors;
+    if (typeof authors === 'string') {
+      req.body.authors = [authors];
+    } else if (authors !== undefined &&
+        (!Array.isArray(authors) || !authors.every(author => typeof author === 'string'))) {
+      res.status(400).json({ error: 'authors must be a string or an array of strings' });
+      return;
+    }
+  }
+  next();
+});
+
+// Sync a book before returning the response.
 const syncBookToTypesense = async (book: Book) => {
   try {
-    // Prisma returns JSON as Prisma.JsonValue, we cast to array for typesense
-    const authorsArray = Array.isArray(book.authors) ? book.authors : [book.authors];
-    
-    const document = {
-      id: book.id.toString(),
-      title: book.title,
-      authors: authorsArray as string[],
-      publication_year: book.publication_year || 0,
-      average_rating: book.average_rating ? Number(book.average_rating) : 0,
-      image_url: book.image_url || '',
-      ratings_count: book.ratings_count || 0,
-    };
-    
-    console.log(`Syncing book ${book.id} to Typesense:`, document.title);
-    await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(document);
-    console.log(`Successfully synced book ${book.id} to Typesense.`);
+    await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(mapBookToTypesense(book));
   } catch (err) {
-    console.error(`Failed to sync book ${book.id} to Typesense:`, err);
-    throw err;
+    console.error(`Book ${book.id} saved. The worker will retry indexing.`, err);
   }
 };
 
@@ -35,7 +35,9 @@ const deleteBookFromTypesense = async (id: number) => {
   try {
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(id.toString()).delete();
   } catch (err) {
-    console.error(`Failed to delete book ${id} from Typesense`, err);
+    if ((err as { httpStatus?: number }).httpStatus !== 404) {
+      console.error(`Book ${id} deleted. The worker will retry removing it from Typesense.`, err);
+    }
   }
 };
 
@@ -55,7 +57,7 @@ router.get('/', async (req: Request, res: Response) => {
         orderBy: { id: 'asc' }
       })
     ]);
-    
+
     res.json({
       total: count,
       page,
@@ -72,12 +74,12 @@ router.get('/', async (req: Request, res: Response) => {
 router.get('/:id', async (req: Request, res: Response) => {
   try {
     const book = await prisma.book.findUnique({
-      where: { 
+      where: {
         id: parseInt(req.params.id),
-        deleted_at: null 
+        deleted_at: null
       }
     });
-    
+
     if (!book) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -93,8 +95,7 @@ router.post('/', async (req: Request, res: Response) => {
     const book = await prisma.book.create({
       data: req.body
     });
-    
-    // Real-time async sync
+
     await syncBookToTypesense(book);
 
     res.status(201).json(book);
@@ -108,7 +109,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id);
     const existingBook = await prisma.book.findUnique({ where: { id: bookId, deleted_at: null } });
-    
+
     if (!existingBook) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -118,7 +119,6 @@ router.put('/:id', async (req: Request, res: Response) => {
       data: req.body
     });
 
-    // Real-time async sync
     await syncBookToTypesense(updatedBook);
 
     res.json(updatedBook);
@@ -132,7 +132,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const bookId = parseInt(req.params.id);
     const existingBook = await prisma.book.findUnique({ where: { id: bookId, deleted_at: null } });
-    
+
     if (!existingBook) {
       return res.status(404).json({ error: 'Book not found' });
     }
@@ -143,8 +143,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
       data: { deleted_at: new Date() }
     });
 
-    // Real-time async sync
-    deleteBookFromTypesense(bookId);
+    await deleteBookFromTypesense(bookId);
 
     res.status(204).send();
   } catch (error) {

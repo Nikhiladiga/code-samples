@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/typesense/code-samples/typesense-gin-full-text-search/config"
 	"github.com/typesense/code-samples/typesense-gin-full-text-search/search"
-	"github.com/typesense/code-samples/typesense-gin-full-text-search/store"
 	"github.com/typesense/typesense-go/v4/typesense/api"
 	"github.com/typesense/typesense-go/v4/typesense/api/pointer"
 )
@@ -66,13 +65,7 @@ func searchBooks(c *gin.Context) {
 
 // syncDatabaseToTypesense triggers an immediate sync from database to Typesense
 func syncDatabaseToTypesense(c *gin.Context) {
-	ctx := c.Request.Context()
-
-	// Get last sync time from global state
-	lastSyncTime := search.GetLastSyncTime()
-
-	// Perform regular book sync (inserts and updates)
-	newSyncTime, err := search.SyncBooksToTypesense(ctx, lastSyncTime)
+	newSyncTime, deletedCount, err := search.RunSync(c.Request.Context(), true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error":   "Sync failed",
@@ -81,39 +74,11 @@ func syncDatabaseToTypesense(c *gin.Context) {
 		return
 	}
 
-	// Handle soft deletes
-	deletedBooks, err := store.GetDeletedBooks(ctx, lastSyncTime)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error":   "Failed to fetch deleted books",
-			"message": err.Error(),
-		})
-		return
-	}
-
-	if len(deletedBooks) > 0 {
-		deletedIDs := make([]uint, 0, len(deletedBooks))
-		for _, book := range deletedBooks {
-			deletedIDs = append(deletedIDs, book.ID)
-		}
-
-		if err := search.SyncSoftDeletesToTypesense(ctx, deletedIDs); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error":   "Failed to sync deletions",
-				"message": err.Error(),
-			})
-			return
-		}
-	}
-
-	// Update global sync time
-	search.SetLastSyncTime(newSyncTime)
-
 	c.JSON(http.StatusOK, gin.H{
 		"message":      "Sync completed",
 		"newSyncTime":  newSyncTime.Format(time.RFC3339),
 		"syncedAt":     time.Now().Format(time.RFC3339),
-		"deletedBooks": len(deletedBooks),
+		"deletedBooks": deletedCount,
 	})
 }
 

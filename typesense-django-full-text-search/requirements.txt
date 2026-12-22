@@ -10,9 +10,7 @@ certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
-django==5.2.20 ; python_full_version < '3.12'
-    # via -r requirements.in
-django==6.1.4 ; python_full_version >= '3.12'
+django==5.2.20
     # via -r requirements.in
 h11==0.16.0
     # via httpcore

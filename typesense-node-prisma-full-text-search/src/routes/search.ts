@@ -9,13 +9,13 @@ const router = Router();
 // GET /search?q=<query>
 router.get('/search', async (req: Request, res: Response) => {
   const query = req.query.q as string || '';
-  
+
   try {
     const searchResults = await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().search({
       q: query,
       query_by: 'title,authors',
     });
-    
+
     res.json({
       query,
       found: searchResults.found,
@@ -30,9 +30,8 @@ router.get('/search', async (req: Request, res: Response) => {
 // POST /sync - Trigger manual sync
 router.post('/sync', async (_req: Request, res: Response) => {
   try {
-    // We run full sync here for manual trigger, but you could also run incremental
     await runFullSync();
-    
+
     res.json({
       message: 'Sync completed',
       syncedAt: lastSyncTime.toISOString()

@@ -55,32 +55,20 @@ func GetBooksByUpdatedAt(ctx context.Context, since time.Time) ([]models.Book, e
 	var books []models.Book
 	err := DB.WithContext(ctx).
 		Where("updated_at > ?", since).
-		Order("updated_at ASC").
+		Order("updated_at ASC, id ASC").
 		Find(&books).Error
 	return books, err
 }
 
-// GetBooksByUpdatedAtPaginated fetches books updated after a given time in pages
-func GetBooksByUpdatedAtPaginated(ctx context.Context, since time.Time, page int, pageSize int) ([]models.Book, error) {
+// GetBooksByUpdatedAtPaginated uses an immutable ID cursor so edits cannot shift later pages.
+func GetBooksByUpdatedAtPaginated(ctx context.Context, since time.Time, lastID uint, limit int) ([]models.Book, error) {
 	var books []models.Book
-	offset := (page - 1) * pageSize
-	err := DB.WithContext(ctx).
-		Where("updated_at > ?", since).
-		Offset(offset).
-		Limit(pageSize).
-		Order("updated_at ASC").
-		Find(&books).Error
+	query := DB.WithContext(ctx).Where("id > ?", lastID)
+	if !since.IsZero() {
+		query = query.Where("updated_at > ?", since)
+	}
+	err := query.Order("id ASC").Limit(limit).Find(&books).Error
 	return books, err
-}
-
-// GetUpdatedBooksCount returns the count of books updated after a given time
-func GetUpdatedBooksCount(ctx context.Context, since time.Time) (int64, error) {
-	var count int64
-	err := DB.WithContext(ctx).
-		Model(&models.Book{}).
-		Where("updated_at > ?", since).
-		Count(&count).Error
-	return count, err
 }
 
 // GetAllBooks fetches all books
@@ -110,26 +98,13 @@ func GetTotalBooksCount(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-// GetLatestUpdatedAt returns the most recent updated_at timestamp across all books.
-// Used on startup to seed lastSyncTime so already-synced data is not re-synced.
-func GetLatestUpdatedAt(ctx context.Context) (time.Time, error) {
-	var result struct{ T time.Time }
-	err := DB.WithContext(ctx).
-		Model(&models.Book{}).
-		Select("MAX(updated_at) as t").
-		Scan(&result).Error
-	return result.T, err
-}
-
-// GetDeletedBooks fetches soft-deleted books since a given time
-func GetDeletedBooks(ctx context.Context, since time.Time) ([]models.Book, error) {
-	var books []models.Book
-	err := DB.WithContext(ctx).
-		Unscoped().
-		Where("deleted_at IS NOT NULL").
-		Where("updated_at > ?", since).
-		Find(&books).Error
-	return books, err
+// GetDeletedBookIDs returns one page of IDs, including rows hidden by GORM.
+func GetDeletedBookIDs(ctx context.Context, since time.Time, lastID uint, limit int) ([]uint, error) {
+	var ids []uint
+	err := DB.WithContext(ctx).Unscoped().Model(&models.Book{}).
+		Where("deleted_at > ? AND id > ?", since, lastID).
+		Order("id ASC").Limit(limit).Pluck("id", &ids).Error
+	return ids, err
 }
 
 // SaveBook creates or updates a book

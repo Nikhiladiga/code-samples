@@ -31,15 +31,6 @@ func main() {
 		log.Fatalf("Failed to initialize collections: %v", err)
 	}
 
-	// Initialize data if collection is empty
-	// Use this if you want to import data from a JSONL file
-	// This is idempotent - only imports if collection has no documents
-	// dataFile := "books.jsonl"
-	// if err := utils.InitializeDataIfEmpty(ctx, utils.BookCollection, dataFile); err != nil {
-	// 	log.Printf("Warning: Failed to initialize data: %v", err)
-	// 	log.Println("Server will continue, but collection may be empty")
-	// }
-
 	router := gin.Default()
 
 	// CORS middleware

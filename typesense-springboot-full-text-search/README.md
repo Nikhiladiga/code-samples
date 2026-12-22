@@ -22,7 +22,7 @@ A production-ready RESTful search API built with Spring Boot, PostgreSQL, and Ty
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-springboot-full-text-search
+cd code-samples/typesense-springboot-full-text-search
 ```
 
 ### 2. Start Typesense and PostgreSQL
@@ -32,7 +32,7 @@ cd typesense-springboot-full-text-search
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:latest \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -187,19 +187,18 @@ Async Sync → Typesense (Search Index)
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. New books require a nonblank title. A legacy row with a null title is indexed with an empty title.
 
-On application startup (`ApplicationReadyEvent`), the scheduler checks whether the Typesense collection already has documents:
+##### 1. Startup Sync
 
-- **Typesense is empty**: Seeds `lastSyncTime` to epoch and runs a full sync.
-- **Typesense already has data**: Seeds `lastSyncTime` from `MAX(updated_at)` of the books table, then runs an incremental sync.
+On startup, the scheduler reindexes active books and removes soft-deleted books from Typesense. This picks up changes made while the app was offline.
 
 ##### 2. Real-time Sync (Async)
 
 - Triggered on: Create, Update, Delete operations
 - Non-blocking: API responds immediately
 - Runs in a dedicated thread pool (`typesenseAsyncExecutor`)
-- If it fails, the background worker catches it within 60 seconds
+- If it fails, the worker retries on its next run
 
 ##### 3. Background Periodic Sync (`@Scheduled`)
 

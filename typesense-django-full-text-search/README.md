@@ -5,7 +5,7 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 ## Tech Stack
 
 - Python 3.11+
-- Django 6.1 (Django 5.2 LTS on Python 3.11)
+- Django 5.2.20 (LTS)
 - PostgreSQL (`psycopg2-binary`)
 - Typesense (`typesense-python`)
 - APScheduler (background periodic sync)
@@ -23,7 +23,7 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-django-full-text-search
+cd code-samples/typesense-django-full-text-search
 ```
 
 ### 2. Set up virtual environment & install dependencies
@@ -52,7 +52,7 @@ mkdir -p typesense-data
 docker run -d \
   -p 8108:8108 \
   -v "$(pwd)"/typesense-data:/data \
-  typesense/typesense:27.1 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -264,10 +264,14 @@ Background Worker (APScheduler thread running every 60s)
 
 #### Sync Strategies
 
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run.
+
 1. **Real-time Sync**: On every POST/PUT/DELETE API request, the change hits PostgreSQL first, and is then immediately mirrored to Typesense.
 2. **Periodic Background Sync**: Runs every 60 seconds via `APScheduler` in a thread. Uses `updated_at > last_sync_time` to catch any database changes that happened outside the API or during server downtime.
-3. **Startup Sync**: On boot, if Typesense is empty, a full sync runs. If Typesense has documents, an incremental sync runs starting from epoch so missing records are backfilled.
-4. **Manual Sync**: `POST /sync/` triggers an on-demand full sync.
+3. **Startup Sync**: On startup the app reindexes active books and removes soft-deleted books from Typesense.
+4. **Manual Sync**: `POST /sync/` triggers the same full sync. A failed import or delete returns HTTP 500 and leaves the previous sync time intact.
+
+The app saves the start time of a run only after all batches succeed. Manual and scheduled runs share a lock within each process. If you run multiple processes, use a single sync worker.
 
 #### Memory-Safe Keyset Pagination
 

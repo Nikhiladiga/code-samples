@@ -3,7 +3,7 @@ import cors from 'cors';
 import { env } from './config/env';
 import { prisma } from './config/database';
 import { initializeTypesense } from './search/collections';
-import { determineAndRunStartupSync } from './search/sync';
+import { runFullSync } from './search/sync';
 import { startBackgroundSyncWorker } from './search/worker';
 
 import booksRouter from './routes/books';
@@ -31,7 +31,11 @@ async function startServer() {
 
     // 3. Run Startup Sync
     console.log('Running startup sync...');
-    await determineAndRunStartupSync();
+    try {
+      await runFullSync();
+    } catch (error) {
+      console.error('Startup sync failed. The worker will retry.', error);
+    }
 
     // 4. Start Background Worker
     startBackgroundSyncWorker();

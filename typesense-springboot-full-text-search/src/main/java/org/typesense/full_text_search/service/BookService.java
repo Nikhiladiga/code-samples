@@ -48,19 +48,12 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Book> findUpdatedSince(Instant since, int page, int pageSize) {
-        return bookRepository.findByUpdatedAtAfterOrderByUpdatedAtAsc(
-                since, PageRequest.of(page - 1, pageSize));
-    }
-
-    @Transactional(readOnly = true)
-    public long countUpdatedSince(Instant since) {
-        return bookRepository.countByUpdatedAtAfter(since);
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<Instant> findLatestUpdatedAt() {
-        return bookRepository.findLatestUpdatedAt();
+    public List<Book> findUpdatedSince(Instant since, long lastId, int pageSize) {
+        PageRequest page = PageRequest.of(0, pageSize);
+        if (Instant.EPOCH.equals(since)) {
+            return bookRepository.findByIdGreaterThanOrderByIdAsc(lastId, page);
+        }
+        return bookRepository.findByUpdatedAtAfterAndIdGreaterThanOrderByIdAsc(since, lastId, page);
     }
 
     @Transactional(readOnly = true)

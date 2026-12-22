@@ -20,7 +20,7 @@ This application maintains PostgreSQL as the primary source of truth while keepi
 ```bash
 docker run -d -p 8108:8108 \
   -v "$(pwd)"/typesense-data:/data \
-  typesense/typesense:27.1 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -60,4 +60,8 @@ npx drizzle-kit push
 npm run dev
 ```
 
-The app will connect to PostgreSQL, initialize Typesense schemas, perform a startup sync (if needed), start the cron worker, and bind to `http://localhost:3002`.
+The app will connect to PostgreSQL, initialize Typesense schemas, run a paginated full sync on startup to pick up changes made while the app was offline, start the cron worker, and bind to `http://localhost:3002`.
+
+## Recovering from an import failure
+
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. A failed startup import leaves the API available. Once PostgreSQL saves a write, the API logs any indexing error and returns the database result. A successful delete returns HTTP 204 even if Typesense is offline.

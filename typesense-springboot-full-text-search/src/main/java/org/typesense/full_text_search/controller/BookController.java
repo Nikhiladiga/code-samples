@@ -32,6 +32,9 @@ public class BookController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createBook(@RequestBody Book book) {
+        if (book.getTitle() == null || book.getTitle().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "A title is required"));
+        }
         Book saved = bookService.save(book);
         typesenseService.syncBookAsync(saved);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -53,12 +56,15 @@ public class BookController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "page_size", defaultValue = "100") int pageSize) {
 
-        Page<Book> books = bookService.findAll(page, pageSize);
+        int safePage = Math.max(page, 1);
+        int safePageSize = Math.max(pageSize, 1);
+
+        Page<Book> books = bookService.findAll(safePage, safePageSize);
         return ResponseEntity.ok(Map.of(
                 "count", books.getNumberOfElements(),
                 "total", books.getTotalElements(),
-                "page", page,
-                "page_size", pageSize,
+                "page", safePage,
+                "page_size", safePageSize,
                 "books", books.getContent()
         ));
     }

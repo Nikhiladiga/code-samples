@@ -22,7 +22,7 @@ A production-ready RESTful search API built with Go Gin framework, PostgreSQL, a
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-gin-full-text-search
+cd code-samples/typesense-gin-full-text-search
 ```
 
 ### 2. Install dependencies
@@ -36,11 +36,11 @@ go mod download
 Run Typesense and PostgreSQL using Docker:
 
 ```bash
-# Start Typesense (replace TYPESENSE_VERSION with the latest from https://typesense.org/docs/guide/install-typesense.html)
+# Start Typesense
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:TYPESENSE_VERSION \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -254,19 +254,18 @@ Background Worker (Every 60s)
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run.
 
-On every server start, the sync worker checks whether the Typesense collection already has documents:
+##### 1. Startup Sync
 
-- **Typesense is empty** (first run or fresh instance): Seeds `lastSyncTime` to zero and runs a full sync — all records from PostgreSQL are pushed to Typesense.
-- **Typesense already has data** (restart): Seeds `lastSyncTime` from `MAX(updated_at)` of the PostgreSQL books table, then runs an incremental sync — only records changed since that timestamp are synced. This avoids re-syncing thousands of already-indexed records on every restart.
+The sync timestamp is stored in memory. Each restart starts from zero, upserts active books in pages, and removes soft-deleted books from Typesense. This picks up changes made while the server was offline. Startup, periodic and manual syncs share a lock and advance the timestamp only after the run succeeds.
 
 ##### 2. Real-time Sync (Async)
 
 - Triggered on: Create, Update, Delete operations
 - Non-blocking: API responds immediately
 - Runs in background goroutine
-- If fails: Background worker catches it within 60 seconds
+- The worker retries failed writes on its next run
 
 ##### 3. Background Periodic Sync
 
@@ -293,9 +292,8 @@ On every server start, the sync worker checks whether the Typesense collection a
 **Configuration** (in `search/sync.go`):
 
 ```go
-type SyncConfig struct {
-    BatchSize: 1000,  // Typesense import batch size
-    PageSize:  1000,  // Database pagination size
+func DefaultSyncConfig() *SyncConfig {
+    return &SyncConfig{BatchSize: 1000, PageSize: 1000, SyncIntervalSec: 60}
 }
 ```
 
@@ -309,15 +307,11 @@ type SyncConfig struct {
 **Example Log Output** (for 5,500 records):
 
 ```plaintext
-Total books to sync: 5500 (processing in batches of 1000)
-Will process 6 pages
-Processing page 1/6...
-Fetched 1000 books from page 1
-Page 1/6 completed: 1000 succeeded, 0 failed (Total so far: 1000 succeeded, 0 failed)
-Processing page 2/6...
+Processing 1000 books through ID 1000
+Processing 1000 books through ID 2000
 ...
-Page 6/6 completed: 500 succeeded, 0 failed (Total so far: 5500 succeeded, 0 failed)
-Full sync completed: 5500 documents upserted, 0 failed out of 5500 total
+Processing 500 books through ID 5500
+Incremental sync completed: 5500 documents upserted, 0 failed out of 5500 total
 ```
 
 #### Database Schema

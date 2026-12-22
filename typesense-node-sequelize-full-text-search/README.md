@@ -1,6 +1,6 @@
 # Node.js Express Full-Text Search with Typesense
 
-A production-ready RESTful search API built with Node.js, Express, PostgreSQL (Sequelize), and Typesense. Features full-text search, CRUD operations, real-time async indexing, and background sync workers.
+A production-ready RESTful search API built with Node.js, Express, PostgreSQL (Sequelize), and Typesense. Features full-text search, CRUD operations, real-time indexing, and background sync workers.
 
 ## Tech Stack
 
@@ -23,7 +23,7 @@ A production-ready RESTful search API built with Node.js, Express, PostgreSQL (S
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-node-sequelize-search-app
+cd code-samples/typesense-node-sequelize-full-text-search
 ```
 
 ### 2. Install dependencies
@@ -39,11 +39,11 @@ npm ci
 Run Typesense and PostgreSQL using Docker:
 
 ```bash
-# Start Typesense (replace TYPESENSE_VERSION with the latest from https://typesense.org/docs/guide/install-typesense.html)
+# Start Typesense
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:27.1 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -190,20 +190,22 @@ Express API (CRUD)
     ↓
 PostgreSQL (Source of Truth)
     ↓
-Async Sync → Typesense (Search Index)
+Sync → Typesense (Search Index)
     ↑
 Background Worker (Every 60s)
 ```
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. A failed startup import leaves the API available. Once PostgreSQL saves a write, the API logs any indexing error and returns the database result. A successful delete returns HTTP 204 even if Typesense is offline.
 
-On every server start, the sync worker checks whether the Typesense collection already has documents. If empty, it seeds `lastSyncTime` to zero and runs a full sync. If it has data, it runs an incremental sync since `MAX(updated_at)` of PostgreSQL books table.
+##### 1. Startup Sync
 
-##### 2. Real-time Sync (Async)
+The server runs a paginated full sync on startup because the last successful sync time is stored in memory. This also picks up changes made while the server was offline.
 
-Triggered on Create, Update, Delete operations in the background.
+##### 2. Real-time Sync
+
+Create, update and delete handlers await the Typesense operation before responding.
 
 ##### 3. Background Periodic Sync
 
