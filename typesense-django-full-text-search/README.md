@@ -5,7 +5,7 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 ## Tech Stack
 
 - Python 3.11+
-- Django 6.1 (Django 5.2 LTS on Python 3.11)
+- Django 5.2.20 (LTS)
 - PostgreSQL (`psycopg2-binary`)
 - Typesense (`typesense-python`)
 - APScheduler (background periodic sync)
