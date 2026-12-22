@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.typesense.api.Client;
+import org.typesense.api.exceptions.ObjectNotFound;
 import org.typesense.api.FieldTypes;
 import org.typesense.model.CollectionSchema;
 import org.typesense.model.DeleteDocumentsParameters;
@@ -82,12 +83,12 @@ public class TypesenseService {
 
     // --- Collection management ---
 
-    public void initializeCollection() throws Exception {
+    private void initializeCollection() throws Exception {
         log.info("Initializing Typesense collection '{}'...", collectionName);
         try {
             client.collections(collectionName).retrieve();
             log.info("Collection '{}' already exists, skipping creation", collectionName);
-        } catch (Exception e) {
+        } catch (ObjectNotFound e) {
             log.info("Collection '{}' not found, creating...", collectionName);
             CollectionSchema schema = new CollectionSchema();
             schema.name(collectionName)
@@ -122,6 +123,9 @@ public class TypesenseService {
 
     public synchronized SyncResult runSync() throws Exception {
         Instant since = getLastSyncTime();
+        if (Instant.EPOCH.equals(since)) {
+            initializeCollection();
+        }
         Instant startedAt = Instant.now();
         int failed = syncBooksToTypesense(since);
         int deleted = syncSoftDeletesToTypesense(since);

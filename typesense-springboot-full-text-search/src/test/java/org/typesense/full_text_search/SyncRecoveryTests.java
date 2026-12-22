@@ -6,6 +6,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.typesense.api.Client;
+import org.typesense.api.exceptions.ObjectNotFound;
+import org.typesense.full_text_search.scheduler.TypesenseSyncScheduler;
 import org.typesense.full_text_search.controller.BookController;
 import org.typesense.full_text_search.model.Book;
 import org.typesense.full_text_search.service.BookService;
@@ -20,6 +22,27 @@ class SyncRecoveryTests {
     private final BookService books = mock(BookService.class);
     private final Client client = mock(Client.class, RETURNS_DEEP_STUBS);
     private final TypesenseService sync = new TypesenseService(client, books);
+
+    @Test
+    void workerRetriesCollectionSetupAfterStartupOutage() throws Exception {
+        ReflectionTestUtils.setField(sync, "collectionName", "books");
+        ReflectionTestUtils.setField(sync, "pageSize", 1);
+        var scheduler = new TypesenseSyncScheduler(sync);
+        var collection = client.collections("books");
+        when(collection.retrieve()).thenThrow(new RuntimeException("offline"))
+                .thenThrow(new ObjectNotFound("missing", 404));
+        scheduler.onApplicationReady();
+        assertTrue(sync.isSyncWorkerRunning());
+        assertEquals(Instant.EPOCH, sync.getLastSyncTime());
+        verifyNoInteractions(books);
+
+        scheduler.periodicSync();
+        verify(client.collections()).create(any(org.typesense.model.CollectionSchema.class));
+        verify(books).findUpdatedSince(Instant.EPOCH, 0, 1);
+        assertTrue(sync.getLastSyncTime().isAfter(Instant.EPOCH));
+        scheduler.periodicSync();
+        verify(collection, times(2)).retrieve();
+    }
 
     @Test
     void rejectsMissingTitleBeforeWriting() {

@@ -3,14 +3,15 @@ import datetime
 import threading
 from django.utils import timezone
 from .client import typesense_client
-from .collections import BOOKS_COLLECTION_NAME
+from .collections import BOOKS_COLLECTION_NAME, initialize_typesense
 
 logger = logging.getLogger(__name__)
 
 # Thread-safe sync state
 _sync_lock = threading.Lock()
 _run_lock = threading.Lock()
-_last_sync_time = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+_last_sync_time = _EPOCH
 
 BATCH_SIZE = 1000
 
@@ -44,6 +45,9 @@ def run_incremental_sync():
 
 def _sync_books(since=None):
     from books.models import Book
+
+    if get_last_sync_time() == _EPOCH:
+        initialize_typesense(typesense_client)
 
     sync_started_at = timezone.now()
     collection = typesense_client.collections[BOOKS_COLLECTION_NAME]

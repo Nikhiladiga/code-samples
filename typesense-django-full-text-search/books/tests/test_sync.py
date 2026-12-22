@@ -87,6 +87,25 @@ class SyncRecoveryTest(TestCase):
         self.before = timezone.now() - datetime.timedelta(days=1)
         _set_last_sync_time(self.before)
 
+    def test_worker_retries_collection_setup_after_startup_outage(self, mock_client):
+        from books.search.worker import _sync_job
+
+        epoch = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+        _set_last_sync_time(epoch)
+        mock_client.collections.retrieve.side_effect = [ConnectionError('offline'), []]
+        with self.assertRaises(ConnectionError):
+            run_full_sync()
+        self.assertEqual(get_last_sync_time(), epoch)
+        Book.objects.create(title='During outage', authors=[])
+        docs = mock_client.collections.__getitem__.return_value.documents
+        docs.import_.return_value = [{'success': True}]
+        _sync_job()
+        mock_client.collections.create.assert_called_once()
+        docs.import_.assert_called_once()
+        self.assertGreater(get_last_sync_time(), epoch)
+        _sync_job()
+        self.assertEqual(mock_client.collections.retrieve.call_count, 2)
+
     def test_retry_partial_and_incomplete_imports(self, mock_client):
         for title in ['First', 'Second']:
             Book.objects.create(title=title, authors=[])

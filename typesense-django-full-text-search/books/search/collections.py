@@ -1,5 +1,4 @@
 import logging
-from .client import typesense_client
 
 logger = logging.getLogger(__name__)
 
@@ -18,16 +17,13 @@ books_collection_schema = {
     ]
 }
 
-def initialize_typesense():
-    try:
-        collections = typesense_client.collections.retrieve()
-        collection_exists = any(c['name'] == BOOKS_COLLECTION_NAME for c in collections)
+def initialize_typesense(typesense_client):
+    collections = typesense_client.collections.retrieve()
+    collection_exists = any(c['name'] == BOOKS_COLLECTION_NAME for c in collections)
 
-        if not collection_exists:
-            logger.info('Creating collection %s...', BOOKS_COLLECTION_NAME)
-            typesense_client.collections.create(books_collection_schema)
-            logger.info('Collection %s created successfully.', BOOKS_COLLECTION_NAME)
-        else:
-            logger.info('Collection %s already exists.', BOOKS_COLLECTION_NAME)
-    except Exception as e:
-        logger.error('Error initializing Typesense collection: %s', e)
+    if not collection_exists:
+        logger.info('Creating collection %s...', BOOKS_COLLECTION_NAME)
+        typesense_client.collections.create(books_collection_schema)
+        logger.info('Collection %s created successfully.', BOOKS_COLLECTION_NAME)
+    else:
+        logger.info('Collection %s already exists.', BOOKS_COLLECTION_NAME)

@@ -16,7 +16,7 @@ public class TypesenseSyncScheduler {
     private static final Logger log = LoggerFactory.getLogger(TypesenseSyncScheduler.class);
 
     private final TypesenseService typesenseService;
-    private final AtomicBoolean initialSyncDone = new AtomicBoolean(false);
+    private final AtomicBoolean startupAttempted = new AtomicBoolean(false);
 
     public TypesenseSyncScheduler(TypesenseService typesenseService) {
         this.typesenseService = typesenseService;
@@ -24,13 +24,6 @@ public class TypesenseSyncScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        try {
-            typesenseService.initializeCollection();
-        } catch (Exception e) {
-            log.error("Failed to initialize Typesense collection: {}", e.getMessage());
-            return;
-        }
-
         typesenseService.setSyncWorkerRunning(true);
 
         try {
@@ -40,12 +33,12 @@ public class TypesenseSyncScheduler {
             log.error("Initial sync failed: {}", e.getMessage());
         }
 
-        initialSyncDone.set(true);
+        startupAttempted.set(true);
     }
 
     @Scheduled(fixedDelayString = "${typesense.sync.interval-ms}")
     public void periodicSync() {
-        if (!initialSyncDone.get()) return;
+        if (!startupAttempted.get()) return;
 
         log.info("Running periodic sync...");
         try {

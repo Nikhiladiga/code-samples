@@ -14,7 +14,6 @@ class BooksConfig(AppConfig):
             return
 
         from .search import (
-            initialize_typesense,
             run_full_sync,
             start_background_sync_worker
         )
@@ -22,9 +21,6 @@ class BooksConfig(AppConfig):
 
         def _startup_sequence():
             try:
-                logger.info('Initializing Typesense...')
-                initialize_typesense()
-
                 logger.info('Running startup sync...')
                 try:
                     run_full_sync()
