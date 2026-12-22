@@ -30,7 +30,6 @@ router.get('/search', async (req: Request, res: Response) => {
 // POST /sync - Trigger manual sync
 router.post('/sync', async (_req: Request, res: Response) => {
   try {
-    // We run full sync here for manual trigger, but you could also run incremental
     await runFullSync();
 
     res.json({

@@ -1,6 +1,6 @@
 # Node.js Express Full-Text Search with Typesense
 
-A production-ready RESTful search API built with Node.js, Express, PostgreSQL (Prisma), and Typesense. Features full-text search, CRUD operations, real-time async indexing, and background sync workers.
+A production-ready RESTful search API built with Node.js, Express, PostgreSQL (Prisma), and Typesense. Features full-text search, CRUD operations, real-time indexing, and background sync workers.
 
 ## Tech Stack
 
@@ -221,20 +221,20 @@ Express API (CRUD)
     ↓
 PostgreSQL (Source of Truth)
     ↓
-Async Sync → Typesense (Search Index)
+Sync → Typesense (Search Index)
     ↑
 Background Worker (Every 60s)
 ```
 
 #### Sync Strategies
 
-##### 1. Startup Sync (Smart)
+##### 1. Startup Sync
 
-On every server start, the sync worker checks whether the Typesense collection already has documents. If empty, it seeds `lastSyncTime` to zero and runs a full sync. If it has data, it runs an incremental sync since `MAX(updated_at)` of PostgreSQL books table.
+The server runs a paginated full sync on startup because the last successful sync time is stored in memory. This also picks up changes made while the server was offline.
 
-##### 2. Real-time Sync (Async)
+##### 2. Real-time Sync
 
-Triggered on Create, Update, Delete operations in the background.
+Create, update and delete handlers await the Typesense operation before responding.
 
 ##### 3. Background Periodic Sync
 

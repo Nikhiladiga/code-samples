@@ -17,168 +17,55 @@ const mapBookToTypesense = (b: Book) => ({
   ratings_count: b.ratings_count || 0,
 });
 
-export async function runFullSync() {
-  console.log('Running full sync...');
+export function runFullSync() {
+  return syncBooks();
+}
+
+export function runIncrementalSync() {
+  return syncBooks(lastSyncTime);
+}
+
+async function syncBooks(since?: Date) {
+  const startedAt = new Date();
+  const label = since ? 'Incremental sync' : 'Full sync';
+  console.log(since ? `Running incremental sync since ${since.toISOString()}...` : 'Running full sync...');
+
+  const collection = typesenseClient.collections(BOOKS_COLLECTION_NAME);
   let lastId = 0;
-  let hasMore = true;
   let totalProcessed = 0;
 
-  while (hasMore) {
-    let books: Book[];
-    try {
-      books = await prisma.book.findMany({
-        where: {
-          id: { gt: lastId },
-          deleted_at: null
-        },
-        take: BATCH_SIZE,
-        orderBy: { id: 'asc' }
-      });
-    } catch (err) {
-      console.error('Database error during full sync fetching:', err);
-      break; // Abort this sync run gracefully on DB failure
+  while (true) {
+    const books = await prisma.book.findMany({
+      where: {
+        id: { gt: lastId },
+        OR: since ? [
+          { updated_at: { gt: since } },
+          { deleted_at: { gt: since } },
+        ] : undefined,
+      },
+      take: BATCH_SIZE,
+      orderBy: { id: 'asc' },
+    });
+    if (books.length === 0) break;
+
+    const documents = books.filter(b => !b.deleted_at).map(mapBookToTypesense);
+    if (documents.length > 0) {
+      await collection.documents().import(documents, { action: 'upsert' });
     }
 
-    if (books.length === 0) {
-      hasMore = false;
-      break;
+    const deletedIds = books.filter(b => b.deleted_at).map(b => b.id);
+    if (deletedIds.length > 0) {
+      await collection.documents().delete({
+        filter_by: `id:=[${deletedIds.join(',')}]`,
+      });
     }
 
     lastId = books[books.length - 1].id;
-
-    const documents = books.map(mapBookToTypesense);
-
-    try {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().import(documents, { action: 'upsert' });
-      totalProcessed += documents.length;
-      console.log(`Full sync: Processed ${totalProcessed} books.`);
-    } catch (err) {
-      console.error('Error importing documents during full sync', err);
-      break;
-    }
+    totalProcessed += books.length;
+    console.log(`${label}: Processed ${totalProcessed} books.`);
   }
 
-  // Update lastSyncTime to now
-  lastSyncTime = new Date();
-  console.log('Full sync completed.');
-}
-
-export async function runIncrementalSync() {
-  console.log(`Running incremental sync since ${lastSyncTime.toISOString()}...`);
-
-  // 1. Process newly created or updated books in batches
-  let lastUpsertId = 0;
-  let hasMoreUpserts = true;
-  let totalUpserted = 0;
-
-  while (hasMoreUpserts) {
-    let updatedBooks: Book[];
-    try {
-      updatedBooks = await prisma.book.findMany({
-        where: {
-          updated_at: { gt: lastSyncTime },
-          deleted_at: null,
-          id: { gt: lastUpsertId }
-        },
-        take: BATCH_SIZE,
-        orderBy: { id: 'asc' }
-      });
-    } catch (err) {
-      console.error('Database error during incremental sync upsert fetching:', err);
-      break;
-    }
-
-    if (updatedBooks.length === 0) {
-      hasMoreUpserts = false;
-      break;
-    }
-
-    lastUpsertId = updatedBooks[updatedBooks.length - 1].id;
-    const documents = updatedBooks.map(mapBookToTypesense);
-
-    try {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().import(documents, { action: 'upsert' });
-      totalUpserted += documents.length;
-    } catch (err) {
-      console.error('Error upserting documents in incremental sync', err);
-      break;
-    }
-  }
-
-  if (totalUpserted > 0) {
-    console.log(`Incremental sync: Upserted ${totalUpserted} books.`);
-  }
-
-  // 2. Process soft-deleted books in batches
-  let lastDeleteId = 0;
-  let hasMoreDeletes = true;
-  let totalDeleted = 0;
-
-  while (hasMoreDeletes) {
-    let deletedBooks: Book[];
-    try {
-      deletedBooks = await prisma.book.findMany({
-        where: {
-          deleted_at: { gt: lastSyncTime },
-          id: { gt: lastDeleteId }
-        },
-        take: BATCH_SIZE,
-        orderBy: { id: 'asc' }
-      });
-    } catch (err) {
-      console.error('Database error during incremental sync delete fetching:', err);
-      break;
-    }
-
-    if (deletedBooks.length === 0) {
-      hasMoreDeletes = false;
-      break;
-    }
-
-    lastDeleteId = deletedBooks[deletedBooks.length - 1].id;
-    const ids = deletedBooks.map(b => b.id.toString());
-
-    try {
-      // Bulk delete in Typesense using filter_by
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().delete({
-        filter_by: `id:=[${ids.join(',')}]`
-      });
-      totalDeleted += deletedBooks.length;
-    } catch (err) {
-      console.error('Error deleting documents in incremental sync', err);
-      break;
-    }
-  }
-
-  if (totalDeleted > 0) {
-    console.log(`Incremental sync: Deleted ${totalDeleted} books from Typesense.`);
-  }
-
-  lastSyncTime = new Date();
-  console.log('Incremental sync completed.');
-}
-
-export async function determineAndRunStartupSync() {
-  try {
-    const searchStats = await typesenseClient.collections(BOOKS_COLLECTION_NAME).retrieve();
-    const docCount = searchStats.num_documents;
-
-    if (docCount === 0) {
-      // Empty Typesense collection, full sync
-      await runFullSync();
-    } else {
-      // Typesense has data, get latest updated_at from DB
-      const latestBook = await prisma.book.findFirst({
-        orderBy: { updated_at: 'desc' }
-      });
-
-      if (latestBook?.updated_at) {
-        lastSyncTime = latestBook.updated_at;
-      }
-
-      await runIncrementalSync();
-    }
-  } catch (error) {
-    console.error('Error during startup sync:', error);
-  }
+  // Only advance after all pages succeed. Pick up concurrent writes on the next run.
+  lastSyncTime = startedAt;
+  console.log(`${label} completed.`);
 }

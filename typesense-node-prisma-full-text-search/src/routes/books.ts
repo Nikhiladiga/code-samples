@@ -6,7 +6,7 @@ import { BOOKS_COLLECTION_NAME } from '../search/collections';
 
 const router = Router();
 
-// Helper for real-time async sync
+// Sync a book before returning the response.
 const syncBookToTypesense = async (book: Book) => {
   try {
     // Prisma returns JSON as Prisma.JsonValue, we cast to array for typesense
@@ -35,7 +35,7 @@ const deleteBookFromTypesense = async (id: number) => {
   try {
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(id.toString()).delete();
   } catch (err) {
-    console.error(`Failed to delete book ${id} from Typesense`, err);
+    if ((err as { httpStatus?: number }).httpStatus !== 404) throw err;
   }
 };
 
@@ -94,7 +94,6 @@ router.post('/', async (req: Request, res: Response) => {
       data: req.body
     });
 
-    // Real-time async sync
     await syncBookToTypesense(book);
 
     res.status(201).json(book);
@@ -118,7 +117,6 @@ router.put('/:id', async (req: Request, res: Response) => {
       data: req.body
     });
 
-    // Real-time async sync
     await syncBookToTypesense(updatedBook);
 
     res.json(updatedBook);
@@ -143,8 +141,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
       data: { deleted_at: new Date() }
     });
 
-    // Real-time async sync
-    deleteBookFromTypesense(bookId);
+    await deleteBookFromTypesense(bookId);
 
     res.status(204).send();
   } catch (error) {
