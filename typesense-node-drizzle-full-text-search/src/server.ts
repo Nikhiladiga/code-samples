@@ -25,7 +25,11 @@ async function startServer() {
     await initializeTypesense();
 
     console.log('Running startup sync...');
-    await runFullSync();
+    try {
+      await runFullSync();
+    } catch (error) {
+      console.error('Startup sync failed. The worker will retry.', error);
+    }
 
     startBackgroundSyncWorker();
 

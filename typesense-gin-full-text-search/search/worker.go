@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"errors"
 	"log"
 	"sync"
 	"time"
@@ -61,17 +62,14 @@ func RunSync(ctx context.Context, includeDeletes bool) (time.Time, int, error) {
 	defer syncRunMu.Unlock()
 
 	lastSyncTime := GetLastSyncTime()
-	newSyncTime, err := SyncBooksToTypesense(ctx, lastSyncTime)
-	if err != nil {
-		return lastSyncTime, 0, err
-	}
-
+	newSyncTime, importErr := SyncBooksToTypesense(ctx, lastSyncTime)
+	var deleteErr error
 	deletedCount := 0
 	if includeDeletes {
-		deletedCount, err = syncSoftDeletes(ctx, lastSyncTime)
-		if err != nil {
-			return lastSyncTime, 0, err
-		}
+		deletedCount, deleteErr = syncSoftDeletes(ctx, lastSyncTime)
+	}
+	if err := errors.Join(importErr, deleteErr); err != nil {
+		return lastSyncTime, deletedCount, err
 	}
 	SetLastSyncTime(newSyncTime)
 	return newSyncTime, deletedCount, nil

@@ -60,27 +60,15 @@ func GetBooksByUpdatedAt(ctx context.Context, since time.Time) ([]models.Book, e
 	return books, err
 }
 
-// GetBooksByUpdatedAtPaginated fetches books updated after a given time in pages
-func GetBooksByUpdatedAtPaginated(ctx context.Context, since time.Time, page int, pageSize int) ([]models.Book, error) {
+// GetBooksByUpdatedAtPaginated uses an immutable ID cursor so edits cannot shift later pages.
+func GetBooksByUpdatedAtPaginated(ctx context.Context, since time.Time, lastID uint, limit int) ([]models.Book, error) {
 	var books []models.Book
-	offset := (page - 1) * pageSize
-	err := DB.WithContext(ctx).
-		Where("updated_at > ?", since).
-		Offset(offset).
-		Limit(pageSize).
-		Order("updated_at ASC, id ASC").
-		Find(&books).Error
+	query := DB.WithContext(ctx).Where("id > ?", lastID)
+	if !since.IsZero() {
+		query = query.Where("updated_at > ?", since)
+	}
+	err := query.Order("id ASC").Limit(limit).Find(&books).Error
 	return books, err
-}
-
-// GetUpdatedBooksCount returns the count of books updated after a given time
-func GetUpdatedBooksCount(ctx context.Context, since time.Time) (int64, error) {
-	var count int64
-	err := DB.WithContext(ctx).
-		Model(&models.Book{}).
-		Where("updated_at > ?", since).
-		Count(&count).Error
-	return count, err
 }
 
 // GetAllBooks fetches all books

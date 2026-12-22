@@ -7,7 +7,7 @@ export let lastSyncTime: Date = new Date(0);
 
 const BATCH_SIZE = 1000;
 
-const mapBookToTypesense = (b: Book) => ({
+export const mapBookToTypesense = (b: Book) => ({
   id: b.id.toString(),
   title: b.title,
   authors: (Array.isArray(b.authors) ? b.authors : [b.authors]) as string[],
@@ -33,6 +33,7 @@ async function syncBooks(since?: Date) {
   const collection = typesenseClient.collections(BOOKS_COLLECTION_NAME);
   let lastId = 0;
   let totalProcessed = 0;
+  let importFailed = false;
 
   while (true) {
     const books = await prisma.book.findMany({
@@ -50,7 +51,18 @@ async function syncBooks(since?: Date) {
 
     const documents = books.filter(b => !b.deleted_at).map(mapBookToTypesense);
     if (documents.length > 0) {
-      await collection.documents().import(documents, { action: 'upsert' });
+      try {
+        const results = await collection.documents().import(documents, { action: 'upsert' });
+        if (results.length !== documents.length || results.some(result => !result.success)) {
+          throw new Error('Incomplete or rejected import');
+        }
+      } catch (error) {
+        // Keep processing later pages and deletes, but retry this window next time.
+        importFailed = true;
+        const results = (error as { importResults?: { success: boolean }[] } | null)?.importResults;
+        const ids = documents.filter((_, i) => !results?.[i]?.success).map(doc => doc.id);
+        console.error('Import failed for book IDs', ids, error instanceof Error ? error.message : error);
+      }
     }
 
     const deletedIds = books.filter(b => b.deleted_at).map(b => b.id);
@@ -64,6 +76,8 @@ async function syncBooks(since?: Date) {
     totalProcessed += books.length;
     console.log(`${label}: Processed ${totalProcessed} books.`);
   }
+
+  if (importFailed) throw new Error('Book import failed. Keeping the previous sync time.');
 
   // Only advance after all pages succeed. Pick up concurrent writes on the next run.
   lastSyncTime = startedAt;

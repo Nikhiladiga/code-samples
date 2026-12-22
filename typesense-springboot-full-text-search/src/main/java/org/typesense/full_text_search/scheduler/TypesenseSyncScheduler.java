@@ -1,6 +1,5 @@
 package org.typesense.full_text_search.scheduler;
 
-import java.time.Instant;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
@@ -35,10 +34,8 @@ public class TypesenseSyncScheduler {
         typesenseService.setSyncWorkerRunning(true);
 
         try {
-            Instant newSyncTime = typesenseService.syncBooksToTypesense(Instant.EPOCH);
-            typesenseService.syncSoftDeletesToTypesense(Instant.EPOCH);
-            typesenseService.setLastSyncTime(newSyncTime);
-            log.info("Initial sync completed at {}", newSyncTime);
+            var result = typesenseService.runSync();
+            log.info("Initial sync completed at {}", result.startedAt());
         } catch (Exception e) {
             log.error("Initial sync failed: {}", e.getMessage());
         }
@@ -51,12 +48,8 @@ public class TypesenseSyncScheduler {
         if (!initialSyncDone.get()) return;
 
         log.info("Running periodic sync...");
-        Instant lastSyncTime = typesenseService.getLastSyncTime();
-
         try {
-            Instant newSyncTime = typesenseService.syncBooksToTypesense(lastSyncTime);
-            typesenseService.syncSoftDeletesToTypesense(lastSyncTime);
-            typesenseService.setLastSyncTime(newSyncTime);
+            typesenseService.runSync();
         } catch (Exception e) {
             log.error("Periodic sync failed: {}", e.getMessage());
         }

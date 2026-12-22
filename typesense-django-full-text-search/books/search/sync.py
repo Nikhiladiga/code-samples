@@ -56,20 +56,27 @@ def _sync_books(since=None):
         active = active.filter(updated_at__gt=since)
         deleted = deleted.filter(deleted_at__gt=since)
 
+    import_failed = False
     last_id = 0
     while True:
         batch = list(active.filter(id__gt=last_id).order_by('id')[:BATCH_SIZE])
         if not batch:
             break
+        last_id = batch[-1].id
         documents = [_map_book_to_document(book) for book in batch]
-        results = collection.documents.import_(documents, {'action': 'upsert'})
+        try:
+            results = collection.documents.import_(documents, {'action': 'upsert'})
+        except Exception:
+            logger.exception('Import failed for books %s through %s', batch[0].id, batch[-1].id)
+            import_failed = True
+            continue
         if len(results) != len(documents):
-            raise RuntimeError('Incomplete Typesense import response')
+            logger.error('Incomplete Typesense import response through book %s', last_id)
+            import_failed = True
         for book, result in zip(batch, results):
             if not result.get('success'):
                 logger.error('Typesense rejected book %s: %s', book.id, result.get('error'))
-                raise RuntimeError(f'Failed to index book {book.id}')
-        last_id = batch[-1].id
+                import_failed = True
 
     last_id = 0
     while True:
@@ -79,6 +86,9 @@ def _sync_books(since=None):
             break
         collection.documents.delete({'filter_by': f'id:=[{",".join(map(str, ids))}]'})
         last_id = ids[-1]
+
+    if import_failed:
+        raise RuntimeError('Failed to index one or more books')
 
     # Only advance after every import and deletion succeeds.
     _set_last_sync_time(sync_started_at)

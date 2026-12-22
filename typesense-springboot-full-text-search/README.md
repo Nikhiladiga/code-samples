@@ -187,6 +187,8 @@ Async Sync → Typesense (Search Index)
 
 #### Sync Strategies
 
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. New books require a nonblank title. A legacy row with a null title is indexed with an empty title.
+
 ##### 1. Startup Sync
 
 On startup, the scheduler reindexes active books and removes soft-deleted books from Typesense. This picks up changes made while the app was offline.
@@ -196,7 +198,7 @@ On startup, the scheduler reindexes active books and removes soft-deleted books 
 - Triggered on: Create, Update, Delete operations
 - Non-blocking: API responds immediately
 - Runs in a dedicated thread pool (`typesenseAsyncExecutor`)
-- If it fails, the background worker catches it within 60 seconds
+- If it fails, the worker retries on its next run
 
 ##### 3. Background Periodic Sync (`@Scheduled`)
 

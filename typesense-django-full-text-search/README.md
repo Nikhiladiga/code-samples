@@ -264,6 +264,8 @@ Background Worker (APScheduler thread running every 60s)
 
 #### Sync Strategies
 
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run.
+
 1. **Real-time Sync**: On every POST/PUT/DELETE API request, the change hits PostgreSQL first, and is then immediately mirrored to Typesense.
 2. **Periodic Background Sync**: Runs every 60 seconds via `APScheduler` in a thread. Uses `updated_at > last_sync_time` to catch any database changes that happened outside the API or during server downtime.
 3. **Startup Sync**: On startup the app reindexes active books and removes soft-deleted books from Typesense.

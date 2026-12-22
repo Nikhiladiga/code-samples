@@ -1,3 +1,4 @@
+import logging
 import os
 import sys
 
@@ -124,6 +125,7 @@ async def main(message: cl.Message):
         if not exact_title:
             hits, filter_by = await search_recommendations(user_query)
     except Exception:
+        logging.exception("Movie search failed")
         await cl.Message(content="❌ Movie search failed. Please try again.").send()
         return
 

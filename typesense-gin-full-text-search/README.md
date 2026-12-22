@@ -254,6 +254,8 @@ Background Worker (Every 60s)
 
 #### Sync Strategies
 
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run.
+
 ##### 1. Startup Sync
 
 The sync timestamp is stored in memory. Each restart starts from zero, upserts active books in pages, and removes soft-deleted books from Typesense. This picks up changes made while the server was offline. Startup, periodic and manual syncs share a lock and advance the timestamp only after the run succeeds.
@@ -263,7 +265,7 @@ The sync timestamp is stored in memory. Each restart starts from zero, upserts a
 - Triggered on: Create, Update, Delete operations
 - Non-blocking: API responds immediately
 - Runs in background goroutine
-- If fails: Background worker catches it within 60 seconds
+- The worker retries failed writes on its next run
 
 ##### 3. Background Periodic Sync
 
@@ -290,9 +292,8 @@ The sync timestamp is stored in memory. Each restart starts from zero, upserts a
 **Configuration** (in `search/sync.go`):
 
 ```go
-type SyncConfig struct {
-    BatchSize: 1000,  // Typesense import batch size
-    PageSize:  1000,  // Database pagination size
+func DefaultSyncConfig() *SyncConfig {
+    return &SyncConfig{BatchSize: 1000, PageSize: 1000, SyncIntervalSec: 60}
 }
 ```
 
@@ -306,15 +307,11 @@ type SyncConfig struct {
 **Example Log Output** (for 5,500 records):
 
 ```plaintext
-Total books to sync: 5500 (processing in batches of 1000)
-Will process 6 pages
-Processing page 1/6...
-Fetched 1000 books from page 1
-Page 1/6 completed: 1000 succeeded, 0 failed (Total so far: 1000 succeeded, 0 failed)
-Processing page 2/6...
+Processing 1000 books through ID 1000
+Processing 1000 books through ID 2000
 ...
-Page 6/6 completed: 500 succeeded, 0 failed (Total so far: 5500 succeeded, 0 failed)
-Full sync completed: 5500 documents upserted, 0 failed out of 5500 total
+Processing 500 books through ID 5500
+Incremental sync completed: 5500 documents upserted, 0 failed out of 5500 total
 ```
 
 #### Database Schema

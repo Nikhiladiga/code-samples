@@ -12,6 +12,15 @@ logger = logging.getLogger(__name__)
 # Allowlist of fields that can be set via API
 MUTABLE_FIELDS = {'title', 'authors', 'publication_year', 'average_rating', 'image_url', 'ratings_count'}
 
+def _parse_book(request):
+    data = json.loads(request.body)
+    authors = data.get('authors', [])
+    if isinstance(authors, str):
+        data['authors'] = [authors]
+    elif not isinstance(authors, list) or not all(isinstance(a, str) for a in authors):
+        raise ValueError('authors must be a string or an array of strings')
+    return {k: v for k, v in data.items() if k in MUTABLE_FIELDS}
+
 def _book_to_response(book):
     return {
         'id': book.id,
@@ -61,9 +70,7 @@ def books_list_create(request):
 
     elif request.method == 'POST':
         try:
-            data = json.loads(request.body)
-            filtered = {k: v for k, v in data.items() if k in MUTABLE_FIELDS}
-            book = Book.objects.create(**filtered)
+            book = Book.objects.create(**_parse_book(request))
             sync_book_to_typesense(book)
             return JsonResponse(_book_to_response(book), status=201)
         except Exception as e:
@@ -82,10 +89,8 @@ def books_detail(request, pk):
 
     elif request.method == 'PUT':
         try:
-            data = json.loads(request.body)
-            for key, value in data.items():
-                if key in MUTABLE_FIELDS:
-                    setattr(book, key, value)
+            for key, value in _parse_book(request).items():
+                setattr(book, key, value)
             book.save()
             sync_book_to_typesense(book)
             return JsonResponse(_book_to_response(book))

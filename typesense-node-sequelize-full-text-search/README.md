@@ -197,6 +197,8 @@ Background Worker (Every 60s)
 
 #### Sync Strategies
 
+The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. A failed startup import leaves the API available. Once PostgreSQL saves a write, the API logs any indexing error and returns the database result. A successful delete returns HTTP 204 even if Typesense is offline.
+
 ##### 1. Startup Sync
 
 The server runs a paginated full sync on startup because the last successful sync time is stored in memory. This also picks up changes made while the server was offline.

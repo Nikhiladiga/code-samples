@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.typesense.api.Client;
@@ -119,49 +118,46 @@ public class TypesenseService {
 
     // --- Incremental sync ---
 
-    public Instant syncBooksToTypesense(Instant since) throws Exception {
+    public record SyncResult(Instant startedAt, int deletedBooks) {}
+
+    public synchronized SyncResult runSync() throws Exception {
+        Instant since = getLastSyncTime();
+        Instant startedAt = Instant.now();
+        int failed = syncBooksToTypesense(since);
+        int deleted = syncSoftDeletesToTypesense(since);
+        if (failed > 0) {
+            throw new IllegalStateException(failed + " documents failed to import");
+        }
+        setLastSyncTime(startedAt);
+        return new SyncResult(startedAt, deleted);
+    }
+
+    private int syncBooksToTypesense(Instant since) {
         log.info("Starting incremental sync since {}", since);
+        long lastId = 0;
+        int failed = 0;
+        int processed = 0;
+        while (true) {
+            List<Book> books = bookService.findUpdatedSince(since, lastId, pageSize);
+            if (books.isEmpty()) break;
+            lastId = books.get(books.size() - 1).getId();
+            processed += books.size();
+            log.info("Processing {} books through ID {}", books.size(), lastId);
+            try {
+                String jsonl = booksToJsonl(books);
+                ImportDocumentsParameters importParams = new ImportDocumentsParameters();
+                importParams.action(IndexAction.UPSERT);
 
-        Instant newSyncTime = Instant.now();
-        long updatedCount = bookService.countUpdatedSince(since);
-        if (updatedCount == 0) {
-            log.info("No changes to sync");
-            return newSyncTime;
-        }
-
-        int totalPages = (int) Math.ceil((double) updatedCount / pageSize);
-        log.info("Found {} books to sync ({} pages)", updatedCount, totalPages);
-
-        int totalSuccess = 0;
-        int totalFailure = 0;
-
-        for (int page = 1; page <= totalPages; page++) {
-            Page<Book> books = bookService.findUpdatedSince(since, page, pageSize);
-            if (!books.hasContent()) break;
-
-            log.info("Processing page {}/{} ({} books)", page, totalPages, books.getNumberOfElements());
-
-            String jsonl = booksToJsonl(books.getContent());
-            ImportDocumentsParameters importParams = new ImportDocumentsParameters();
-            importParams.action(IndexAction.UPSERT);
-
-            String response = client.collections(collectionName).documents().import_(jsonl, importParams);
-            int[] counts = countImportResults(response);
-            if (counts[0] + counts[1] != books.getNumberOfElements()) {
-                throw new IllegalStateException("Incomplete Typesense import response");
+                String response = client.collections(collectionName).documents().import_(jsonl, importParams);
+                failed += countFailures(response, books);
+            } catch (Exception e) {
+                log.error("Import failed for page ending at book {}", lastId, e);
+                failed += books.size();
             }
-            totalSuccess += counts[0];
-            totalFailure += counts[1];
-
-            log.info("Page {}/{}: {} succeeded, {} failed", page, totalPages, counts[0], counts[1]);
         }
-
         log.info("Incremental sync completed: {} upserted, {} failed out of {} total",
-                totalSuccess, totalFailure, updatedCount);
-        if (totalFailure > 0) {
-            throw new IllegalStateException(totalFailure + " documents failed to import");
-        }
-        return newSyncTime;
+                processed - failed, failed, processed);
+        return failed;
     }
 
     // --- Soft delete sync ---
@@ -213,7 +209,7 @@ public class TypesenseService {
     private Map<String, Object> bookToDocument(Book book) {
         Map<String, Object> doc = new HashMap<>();
         doc.put("id", book.getTypesenseId());
-        doc.put("title", book.getTitle());
+        doc.put("title", book.getTitle() == null ? "" : book.getTitle());
         doc.put("authors", book.getAuthors() != null ? book.getAuthors() : List.of());
         doc.put("publication_year", book.getPublicationYear() != null ? book.getPublicationYear() : 0);
         doc.put("average_rating", book.getAverageRating() != null ? book.getAverageRating() : 0.0);
@@ -229,19 +225,22 @@ public class TypesenseService {
                 .collect(Collectors.joining("\n"));
     }
 
-    private int[] countImportResults(String response) {
-        int success = 0, failure = 0;
-        if (response == null || response.isBlank()) return new int[]{success, failure};
-        for (String line : response.split("\n")) {
-            if (JSON.readTree(line).path("success").asBoolean(false)) {
-                success++;
-            } else {
-                failure++;
-                if (failure <= 5) {
-                    log.warn("Import error: {}", line);
-                }
+    private int countFailures(String response, List<Book> books) {
+        if (response == null || response.isBlank()) {
+            throw new IllegalStateException("Empty Typesense import response");
+        }
+        String[] lines = response.split("\n");
+        if (lines.length != books.size()) {
+            throw new IllegalStateException("Incomplete Typesense import response");
+        }
+        int failed = 0;
+        for (int i = 0; i < lines.length; i++) {
+            var result = JSON.readTree(lines[i]);
+            if (!result.path("success").asBoolean(false)) {
+                failed++;
+                log.warn("Import rejected book {}: {}", books.get(i).getId(), result.path("error"));
             }
         }
-        return new int[]{success, failure};
+        return failed;
     }
 }

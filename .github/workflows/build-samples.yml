@@ -45,7 +45,7 @@ jobs:
           - project: typesense-next-search-bar
             build: npm run build
           - project: typesense-node-drizzle-full-text-search
-            build: npx tsc --noEmit
+            build: npx tsc
           - project: typesense-node-prisma-full-text-search
             build: npx prisma generate && npm run build
           - project: typesense-node-sequelize-full-text-search
@@ -79,26 +79,14 @@ jobs:
       - if: matrix.setup
         run: ${{ matrix.setup }}
       - run: ${{ matrix.build }}
+      - if: startsWith(matrix.project, 'typesense-node-')
+        run: node --test ../tests/node-sync.test.cjs
 
   deno:
     name: typesense-deno-hono-full-text-search
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: typesense-deno-hono-full-text-search
-    steps:
-      - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - run: deno task check
-
-  django:
-    name: typesense-django-full-text-search
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
+    services: &postgres-services
       postgres:
         image: postgres:16
         env:
@@ -112,6 +100,24 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    defaults:
+      run:
+        working-directory: typesense-deno-hono-full-text-search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno task check
+      - run: deno test -A src/search/sync_test.ts
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/typesense_books
+
+  django:
+    name: typesense-django-full-text-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *postgres-services
     defaults:
       run:
         working-directory: typesense-django-full-text-search
@@ -130,6 +136,7 @@ jobs:
     name: typesense-gin-full-text-search
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services: *postgres-services
     defaults:
       run:
         working-directory: typesense-gin-full-text-search
@@ -141,6 +148,9 @@ jobs:
           cache-dependency-path: typesense-gin-full-text-search/go.sum
       - run: go build ./...
       - run: go vet ./...
+      - run: go test ./...
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:password@127.0.0.1:5432/typesense_books
 
   kotlin:
     name: typesense-kotlin-search
@@ -176,7 +186,7 @@ jobs:
       - run: python -m compileall -q app seed.py
       # Importing the app checks that the installed dependency APIs still match the code.
       # The key is a placeholder: no requests are made.
-      - run: python -c "import app.main"
+      - run: python -m unittest test_search
         env:
           OPENAI_API_KEY: placeholder-not-used
 

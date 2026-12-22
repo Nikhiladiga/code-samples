@@ -2,28 +2,31 @@ import { Router, type Request, type Response } from 'express';
 import { Book } from '../models/Book';
 import { typesenseClient } from '../search/client';
 import { BOOKS_COLLECTION_NAME } from '../search/collections';
+import { mapBookToTypesense } from '../search/sync';
 
 const router = Router();
+
+// Accept a single author as shorthand, but never store non-string authors.
+router.use((req, res, next) => {
+  if (req.method === 'POST' || req.method === 'PUT') {
+    const authors = req.body?.authors;
+    if (typeof authors === 'string') {
+      req.body.authors = [authors];
+    } else if (authors !== undefined &&
+        (!Array.isArray(authors) || !authors.every(author => typeof author === 'string'))) {
+      res.status(400).json({ error: 'authors must be a string or an array of strings' });
+      return;
+    }
+  }
+  next();
+});
 
 // Sync a book before returning the response.
 const syncBookToTypesense = async (book: Book) => {
   try {
-    const document = {
-      id: book.id.toString(),
-      title: book.title,
-      authors: Array.isArray(book.authors) ? book.authors : [book.authors],
-      publication_year: book.publication_year || 0,
-      average_rating: typeof book.average_rating === 'number' ? book.average_rating : parseFloat(book.average_rating || '0'),
-      image_url: book.image_url || '',
-      ratings_count: book.ratings_count || 0,
-    };
-
-    console.log(`Syncing book ${book.id} to Typesense:`, document.title);
-    await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(document);
-    console.log(`Successfully synced book ${book.id} to Typesense.`);
+    await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(mapBookToTypesense(book));
   } catch (err) {
-    console.error(`Failed to sync book ${book.id} to Typesense:`, err);
-    throw err;
+    console.error(`Book ${book.id} saved. The worker will retry indexing.`, err);
   }
 };
 
@@ -31,7 +34,9 @@ const deleteBookFromTypesense = async (id: number) => {
   try {
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(id.toString()).delete();
   } catch (err) {
-    if ((err as { httpStatus?: number }).httpStatus !== 404) throw err;
+    if ((err as { httpStatus?: number }).httpStatus !== 404) {
+      console.error(`Book ${id} deleted. The worker will retry removing it from Typesense.`, err);
+    }
   }
 };
 

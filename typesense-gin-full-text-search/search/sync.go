@@ -33,85 +33,6 @@ func DefaultSyncConfig() *SyncConfig {
 	}
 }
 
-// SyncAllBooksToTypesense performs a full sync of all books from database to Typesense
-func SyncAllBooksToTypesense(ctx context.Context) error {
-	log.Printf("Starting full sync of all books to Typesense...")
-
-	cfg := DefaultSyncConfig()
-
-	totalCount, err := store.GetTotalBooksCount(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to get total books count: %w", err)
-	}
-
-	if totalCount == 0 {
-		log.Println("No books found in database")
-		return nil
-	}
-
-	log.Printf("Total books to sync: %d (processing in batches of %d)", totalCount, cfg.PageSize)
-
-	totalPages := int((totalCount + int64(cfg.PageSize) - 1) / int64(cfg.PageSize))
-	log.Printf("Will process %d pages", totalPages)
-
-	totalSuccess := 0
-	totalFailure := 0
-
-	for page := 1; page <= totalPages; page++ {
-		log.Printf("Processing page %d/%d...", page, totalPages)
-
-		books, err := store.GetAllBooksPaginated(ctx, page, cfg.PageSize)
-		if err != nil {
-			return fmt.Errorf("failed to fetch books page %d: %w", page, err)
-		}
-
-		if len(books) == 0 {
-			log.Printf("Page %d returned no books, stopping", page)
-			break
-		}
-
-		log.Printf("Fetched %d books from page %d", len(books), page)
-
-		documents := make([]any, 0, len(books))
-		for _, book := range books {
-			documents = append(documents, BookToDocument(book))
-		}
-
-		upsertAction := api.IndexAction("upsert")
-		importParams := &api.ImportDocumentsParams{
-			BatchSize: pointer.Int(cfg.BatchSize),
-			Action:    &upsertAction,
-		}
-
-		results, err := Client.Collection(config.BookCollection).Documents().Import(ctx, documents, importParams)
-		if err != nil {
-			return fmt.Errorf("bulk import to Typesense failed on page %d: %w", page, err)
-		}
-
-		pageSuccess, pageFailure := 0, 0
-		for _, result := range results {
-			if result.Success {
-				pageSuccess++
-			} else {
-				pageFailure++
-				if totalFailure+pageFailure <= 5 {
-					log.Printf("Sync error for document %s: %s", result.Id, result.Error)
-				}
-			}
-		}
-
-		totalSuccess += pageSuccess
-		totalFailure += pageFailure
-
-		log.Printf("Page %d/%d completed: %d succeeded, %d failed (Total so far: %d succeeded, %d failed)",
-			page, totalPages, pageSuccess, pageFailure, totalSuccess, totalFailure)
-	}
-
-	log.Printf("Full sync completed: %d documents upserted, %d failed out of %d total",
-		totalSuccess, totalFailure, totalCount)
-	return nil
-}
-
 // SyncBooksToTypesense incrementally syncs books modified since lastSyncTime
 func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Time, error) {
 	newSyncTime := time.Now()
@@ -119,38 +40,18 @@ func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Tim
 
 	cfg := DefaultSyncConfig()
 
-	updatedCount, err := store.GetUpdatedBooksCount(ctx, lastSyncTime)
-	if err != nil {
-		return lastSyncTime, fmt.Errorf("failed to get updated books count: %w", err)
-	}
-
-	if updatedCount == 0 {
-		log.Println("No changes to sync")
-		return newSyncTime, nil
-	}
-
-	log.Printf("Found %d books to sync (processing in batches of %d)", updatedCount, cfg.PageSize)
-
-	totalPages := int((updatedCount + int64(cfg.PageSize) - 1) / int64(cfg.PageSize))
-	log.Printf("Will process %d pages", totalPages)
-
-	totalSuccess := 0
-	totalFailure := 0
-
-	for page := 1; page <= totalPages; page++ {
-		log.Printf("Processing page %d/%d...", page, totalPages)
-
-		books, err := store.GetBooksByUpdatedAtPaginated(ctx, lastSyncTime, page, cfg.PageSize)
+	var lastID uint
+	totalSuccess, totalFailure := 0, 0
+	for {
+		books, err := store.GetBooksByUpdatedAtPaginated(ctx, lastSyncTime, lastID, cfg.PageSize)
 		if err != nil {
-			return lastSyncTime, fmt.Errorf("failed to fetch books page %d: %w", page, err)
+			return lastSyncTime, fmt.Errorf("failed to fetch books after %d: %w", lastID, err)
 		}
-
 		if len(books) == 0 {
-			log.Printf("Page %d returned no books, stopping", page)
 			break
 		}
-
-		log.Printf("Fetched %d books from page %d", len(books), page)
+		lastID = books[len(books)-1].ID
+		log.Printf("Processing %d books through ID %d", len(books), lastID)
 
 		documents := make([]any, 0, len(books))
 		for _, book := range books {
@@ -164,31 +65,22 @@ func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Tim
 		}
 
 		results, err := Client.Collection(config.BookCollection).Documents().Import(ctx, documents, importParams)
-		if err != nil {
-			return lastSyncTime, fmt.Errorf("bulk import to Typesense failed on page %d: %w", page, err)
+		if err != nil || len(results) != len(books) {
+			log.Printf("Import failed or incomplete for books %d through %d: %v", books[0].ID, lastID, err)
+			totalFailure += len(books)
+			continue
 		}
-
-		pageSuccess, pageFailure := 0, 0
-		for _, result := range results {
+		for i, result := range results {
 			if result.Success {
-				pageSuccess++
+				totalSuccess++
 			} else {
-				pageFailure++
-				if totalFailure+pageFailure <= 5 {
-					log.Printf("Sync error for document %s: %s", result.Id, result.Error)
-				}
+				totalFailure++
+				log.Printf("Sync failed for book %d: %v", books[i].ID, result.Error)
 			}
 		}
-
-		totalSuccess += pageSuccess
-		totalFailure += pageFailure
-
-		log.Printf("Page %d/%d completed: %d succeeded, %d failed (Total so far: %d succeeded, %d failed)",
-			page, totalPages, pageSuccess, pageFailure, totalSuccess, totalFailure)
 	}
-
 	log.Printf("Incremental sync completed: %d documents upserted, %d failed out of %d total",
-		totalSuccess, totalFailure, updatedCount)
+		totalSuccess, totalFailure, totalSuccess+totalFailure)
 
 	if totalFailure > 0 {
 		return lastSyncTime, fmt.Errorf("%d documents failed to import", totalFailure)
@@ -210,7 +102,7 @@ func SyncSoftDeletesToTypesense(ctx context.Context, deletedBookIDs []uint) erro
 
 	filterBy := fmt.Sprintf("id:=[%s]", strings.Join(idStrings, ","))
 
-	log.Printf("Deleting %d documents from Typesense: %s", len(deletedBookIDs), filterBy)
+	log.Printf("Deleting %d documents from Typesense", len(deletedBookIDs))
 
 	_, err := Client.Collection(config.BookCollection).Documents().Delete(ctx, &api.DeleteDocumentsParams{
 		FilterBy: pointer.String(filterBy),

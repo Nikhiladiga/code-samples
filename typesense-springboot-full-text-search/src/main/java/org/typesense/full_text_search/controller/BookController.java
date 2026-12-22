@@ -32,6 +32,9 @@ public class BookController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> createBook(@RequestBody Book book) {
+        if (book.getTitle() == null || book.getTitle().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "A title is required"));
+        }
         Book saved = bookService.save(book);
         typesenseService.syncBookAsync(saved);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(

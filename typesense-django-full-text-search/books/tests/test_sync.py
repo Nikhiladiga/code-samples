@@ -121,3 +121,16 @@ class SyncRecoveryTest(TestCase):
         self.assertEqual(docs.delete.call_count, 2)
         docs.delete.assert_called_with({'filter_by': f'id:=[{book.id}]'})
         self.assertGreater(get_last_sync_time(), self.before)
+
+    @patch('books.search.sync.BATCH_SIZE', 1)
+    def test_rejected_book_does_not_block_next_page_or_deletes(self, mock_client):
+        for title in ['Bad', 'Good', 'Deleted']:
+            book = Book.objects.create(title=title, authors=[])
+        book.delete()
+        docs = mock_client.collections.__getitem__.return_value.documents
+        docs.import_.side_effect = [[{'success': False}], [{'success': True}]]
+        with self.assertRaises(RuntimeError):
+            run_incremental_sync()
+        self.assertEqual(docs.import_.call_args.args[0][0]['title'], 'Good')
+        docs.delete.assert_called_once_with({'filter_by': f'id:=[{book.id}]'})
+        self.assertEqual(get_last_sync_time(), self.before)
