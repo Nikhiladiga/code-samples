@@ -20,7 +20,7 @@ This application maintains PostgreSQL as the primary source of truth while keepi
 ```bash
 docker run -d -p 8108:8108 \
   -v "$(pwd)"/typesense-data:/data \
-  typesense/typesense:27.1 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors

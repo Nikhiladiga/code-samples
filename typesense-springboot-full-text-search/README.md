@@ -22,7 +22,7 @@ A production-ready RESTful search API built with Spring Boot, PostgreSQL, and Ty
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-springboot-full-text-search
+cd code-samples/typesense-springboot-full-text-search
 ```
 
 ### 2. Start Typesense and PostgreSQL
@@ -32,7 +32,7 @@ cd typesense-springboot-full-text-search
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:latest \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors

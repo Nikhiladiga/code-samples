@@ -23,7 +23,7 @@ A production-ready RESTful search API built with Python, Django, PostgreSQL, and
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-django-full-text-search
+cd code-samples/typesense-django-full-text-search
 ```
 
 ### 2. Set up virtual environment & install dependencies
@@ -52,7 +52,7 @@ mkdir -p typesense-data
 docker run -d \
   -p 8108:8108 \
   -v "$(pwd)"/typesense-data:/data \
-  typesense/typesense:27.1 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors

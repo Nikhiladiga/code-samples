@@ -22,7 +22,7 @@ A production-ready RESTful search API built with Go Gin framework, PostgreSQL, a
 
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-gin-full-text-search
+cd code-samples/typesense-gin-full-text-search
 ```
 
 ### 2. Install dependencies
@@ -36,11 +36,11 @@ go mod download
 Run Typesense and PostgreSQL using Docker:
 
 ```bash
-# Start Typesense (replace TYPESENSE_VERSION with the latest from https://typesense.org/docs/guide/install-typesense.html)
+# Start Typesense
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:TYPESENSE_VERSION \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
