@@ -5,7 +5,7 @@ import { BOOKS_COLLECTION_NAME } from '../search/collections';
 
 const router = Router();
 
-// Helper for real-time async sync
+// Sync a book before returning the response.
 const syncBookToTypesense = async (book: Book) => {
   try {
     const document = {
@@ -31,7 +31,7 @@ const deleteBookFromTypesense = async (id: number) => {
   try {
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(id.toString()).delete();
   } catch (err) {
-    console.error(`Failed to delete book ${id} from Typesense`, err);
+    if ((err as { httpStatus?: number }).httpStatus !== 404) throw err;
   }
 };
 
@@ -77,7 +77,6 @@ router.post('/', async (req: Request, res: Response) => {
   try {
     const book = await Book.create(req.body);
 
-    // Real-time async sync (now awaited to ensure consistency in tests)
     await syncBookToTypesense(book);
 
     res.status(201).json(book);
@@ -96,7 +95,6 @@ router.put('/:id', async (req: Request, res: Response) => {
 
     await book.update(req.body);
 
-    // Real-time async sync (now awaited to ensure consistency in tests)
     await syncBookToTypesense(book);
 
     res.json(book);
@@ -115,8 +113,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
 
     await book.destroy();
 
-    // Real-time async sync
-    deleteBookFromTypesense(book.id);
+    await deleteBookFromTypesense(book.id);
 
     res.status(204).send();
   } catch (error) {
