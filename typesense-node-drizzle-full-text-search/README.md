@@ -65,3 +65,7 @@ The app will connect to PostgreSQL, initialize Typesense schemas, run a paginate
 ## Recovering from an import failure
 
 The sync scans books in ID order. If Typesense rejects a book, the worker still processes later pages and soft deletes. It keeps the previous sync time and retries on the next run. A failed startup import leaves the API available. Once PostgreSQL saves a write, the API logs any indexing error and returns the database result. A successful delete returns HTTP 204 even if Typesense is offline.
+
+## Running the sync tests
+
+After installing dependencies, run `npm test` from this directory. It compiles the app and runs the tests with PostgreSQL and Typesense calls stubbed out. You don't need either service running.

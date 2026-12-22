@@ -214,3 +214,7 @@ Runs every 60 seconds automatically, doing incremental sync.
 ##### 4. Manual Sync
 
 Endpoint: `POST /sync`
+
+## Running the sync tests
+
+After installing dependencies, run `npm test` from this directory. It compiles the app and runs the tests with PostgreSQL and Typesense calls stubbed out. You don't need either service running.

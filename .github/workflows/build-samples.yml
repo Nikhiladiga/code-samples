@@ -45,11 +45,11 @@ jobs:
           - project: typesense-next-search-bar
             build: npm run build
           - project: typesense-node-drizzle-full-text-search
-            build: npx tsc
+            build: npm test
           - project: typesense-node-prisma-full-text-search
-            build: npx prisma generate && npm run build
+            build: npm test
           - project: typesense-node-sequelize-full-text-search
-            build: npm run build
+            build: npm test
           - project: typesense-nuxt-search-bar
             build: npm run build
           - project: typesense-qwik-js-search
@@ -79,8 +79,6 @@ jobs:
       - if: matrix.setup
         run: ${{ matrix.setup }}
       - run: ${{ matrix.build }}
-      - if: startsWith(matrix.project, 'typesense-node-')
-        run: node --test ../tests/node-sync.test.cjs
 
   deno:
     name: typesense-deno-hono-full-text-search

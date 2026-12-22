@@ -9,7 +9,9 @@
   "scripts": {
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "pretest": "prisma generate && npm run build",
+    "test": "node --test tests/sync.test.cjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
