@@ -1,6 +1,6 @@
 # LangChain AI Movie Search with Typesense
 
-A conversational AI-powered movie search and recommendation chat assistant. Features structured natural language query parsing, filtered vector search via Typesense, parallel live streaming availability enrichment from the Movie of the Night (MOTN) API, and a real-time chat interface built with Chainlit.
+A conversational AI-powered movie search and recommendation chat assistant. Features exact title lookup, structured natural language query parsing, filtered vector search via Typesense, parallel live streaming availability enrichment from the Movie of the Night (MOTN) API, and a real-time chat interface built with Chainlit.
 
 ---
 
@@ -8,7 +8,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 
 - **Python 3.11–3.13**
 - **LangChain** (for AI orchestration)
-- **Typesense** (for vector search with filters)
+- **Typesense** (for title lookup and vector search with filters)
 - **Chainlit** (for the real-time chat UI)
 - **OpenAI** (`gpt-4o-mini` & `text-embedding-3-small` for parser/recommendation engines)
 - **Docker** (for running Typesense)
