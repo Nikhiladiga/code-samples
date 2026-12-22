@@ -1,6 +1,5 @@
 import os
 import sys
-import base64
 
 # Prevent Engine.IO socket payload limit errors during fast hot-reloads
 from engineio.payload import Payload
@@ -14,21 +13,12 @@ from app.core.typesense import client
 from app.core.models import model
 from app.logic.query_parser import parse_query, build_filter_string
 from app.services.motn import fetch_motn_info
-from app.logic.recommendation import synthesize_recommendations
 from concurrent.futures import ThreadPoolExecutor
 
 
 # ---------------------------------------------------------------------------
 # Chainlit Handlers
 # ---------------------------------------------------------------------------
-# @cl.on_chat_start
-# async def start():
-#     # Read and send chainlit.md content dynamically based on this file's location
-#     welcome_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chainlit.md")
-#     with open(welcome_path, "r", encoding="utf-8") as f:
-#         content = f.read()
-#     await cl.Message(content=content).send()
-
 @cl.on_chat_start
 async def start():
     content = f"""
@@ -79,7 +69,7 @@ async def main(message: cl.Message):
         step.output = f"Semantic query: '{semantic_query}'\n{filter_summary}"
 
     # ------------------------------------------------------------------
-    # Step 2 — Embed semantic query + run Typesense hybrid search
+    # Step 2 — Embed semantic query + run Typesense vector search
     # ------------------------------------------------------------------
     async with cl.Step(name="Searching movie database") as step:
         # Embed only the semantic/thematic part of the query

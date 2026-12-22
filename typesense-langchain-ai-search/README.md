@@ -1,6 +1,6 @@
 # LangChain AI Movie Search with Typesense
 
-A conversational AI-powered movie search and recommendation chat assistant. Features structured natural language query parsing, strict metadata-driven hybrid vector search via Typesense, parallel live streaming availability enrichment from the Movie of the Night (MOTN) API, conversational recommendation synthesis, and a real-time chat interface built with Chainlit.
+A conversational AI-powered movie search and recommendation chat assistant. Features structured natural language query parsing, filtered vector search via Typesense, parallel live streaming availability enrichment from the Movie of the Night (MOTN) API, and a real-time chat interface built with Chainlit.
 
 ---
 
@@ -8,7 +8,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 
 - **Python 3.11–3.13**
 - **LangChain** (for AI orchestration)
-- **Typesense** (for hybrid vector & keyword search)
+- **Typesense** (for vector search with filters)
 - **Chainlit** (for the real-time chat UI)
 - **OpenAI** (`gpt-4o-mini` & `text-embedding-3-small` for parser/recommendation engines)
 - **Docker** (for running Typesense)
@@ -30,7 +30,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 ### 1. Clone the repository
 ```bash
 git clone https://github.com/typesense/code-samples.git
-cd typesense-langchain-ai-search
+cd code-samples/typesense-langchain-ai-search
 ```
 
 ### 2. Install dependencies
@@ -53,7 +53,7 @@ Start Typesense locally using Docker:
 docker run -d \
   -p 8108:8108 \
   -v typesense-data:/data \
-  typesense/typesense:26.0 \
+  typesense/typesense:30.2 \
   --data-dir /data \
   --api-key=xyz \
   --enable-cors
@@ -106,7 +106,7 @@ Open `http://localhost:8000` in your browser. You can now chat with your movie d
 │   ├── logic/
 │   │   ├── __init__.py
 │   │   ├── query_parser.py     # Pydantic parsing of query into structured filters
-│   │   └── recommendation.py   # AI conversational recommendation synthesis
+│   │   └── recommendation.py   # Optional AI recommendation synthesis
 │   ├── services/
 │   │   ├── __init__.py
 │   │   └── motn.py             # LangChain @tool fetching live streaming providers

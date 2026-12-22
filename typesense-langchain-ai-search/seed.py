@@ -1,9 +1,6 @@
 import os
 import json
 import pandas as pd
-import torch
-import typesense
-from dotenv import load_dotenv
 from app.core.typesense import client
 from app.core.models import model, EMBEDDING_DIM
 

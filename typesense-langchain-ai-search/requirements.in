@@ -1,6 +1,6 @@
 pandas
 typesense
-sentence-transformers
+numpy
 langchain
 langchain-openai
 fastapi
