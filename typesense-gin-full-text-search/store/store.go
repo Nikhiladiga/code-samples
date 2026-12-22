@@ -126,8 +126,7 @@ func GetDeletedBooks(ctx context.Context, since time.Time) ([]models.Book, error
 	var books []models.Book
 	err := DB.WithContext(ctx).
 		Unscoped().
-		Where("deleted_at IS NOT NULL").
-		Where("updated_at > ?", since).
+		Where("deleted_at > ?", since).
 		Find(&books).Error
 	return books, err
 }

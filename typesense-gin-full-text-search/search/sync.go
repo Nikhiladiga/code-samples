@@ -114,6 +114,7 @@ func SyncAllBooksToTypesense(ctx context.Context) error {
 
 // SyncBooksToTypesense incrementally syncs books modified since lastSyncTime
 func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Time, error) {
+	newSyncTime := time.Now()
 	log.Printf("Starting incremental sync from database to Typesense since %s", lastSyncTime.Format(time.RFC3339))
 
 	cfg := DefaultSyncConfig()
@@ -125,7 +126,7 @@ func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Tim
 
 	if updatedCount == 0 {
 		log.Println("No changes to sync")
-		return time.Now(), nil
+		return newSyncTime, nil
 	}
 
 	log.Printf("Found %d books to sync (processing in batches of %d)", updatedCount, cfg.PageSize)
@@ -189,8 +190,9 @@ func SyncBooksToTypesense(ctx context.Context, lastSyncTime time.Time) (time.Tim
 	log.Printf("Incremental sync completed: %d documents upserted, %d failed out of %d total",
 		totalSuccess, totalFailure, updatedCount)
 
-	newSyncTime := time.Now()
-	log.Printf("Last sync time updated to: %s", newSyncTime.Format(time.RFC3339))
+	if totalFailure > 0 {
+		return lastSyncTime, fmt.Errorf("%d documents failed to import", totalFailure)
+	}
 
 	return newSyncTime, nil
 }

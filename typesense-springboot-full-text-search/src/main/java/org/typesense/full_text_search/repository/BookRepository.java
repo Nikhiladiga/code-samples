@@ -20,7 +20,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     @Query("SELECT MAX(b.updatedAt) FROM Book b")
     Optional<Instant> findLatestUpdatedAt();
 
-    @Query(value = "SELECT * FROM books WHERE deleted_at IS NOT NULL AND updated_at > :since",
+    @Query(value = "SELECT * FROM books WHERE deleted_at > :since",
             nativeQuery = true)
     List<Book> findDeletedBooksSince(@Param("since") Instant since);
 }

@@ -123,10 +123,11 @@ public class TypesenseService {
     public Instant syncBooksToTypesense(Instant since) throws Exception {
         log.info("Starting incremental sync since {}", since);
 
+        Instant newSyncTime = Instant.now();
         long updatedCount = bookService.countUpdatedSince(since);
         if (updatedCount == 0) {
             log.info("No changes to sync");
-            return Instant.now();
+            return newSyncTime;
         }
 
         int totalPages = (int) Math.ceil((double) updatedCount / pageSize);
@@ -153,9 +154,11 @@ public class TypesenseService {
             log.info("Page {}/{}: {} succeeded, {} failed", page, totalPages, counts[0], counts[1]);
         }
 
-        Instant newSyncTime = Instant.now();
         log.info("Incremental sync completed: {} upserted, {} failed out of {} total",
                 totalSuccess, totalFailure, updatedCount);
+        if (totalFailure > 0) {
+            throw new IllegalStateException(totalFailure + " documents failed to import");
+        }
         return newSyncTime;
     }
 
@@ -186,7 +189,6 @@ public class TypesenseService {
     public void syncBookAsync(Book book) {
         try {
             client.collections(collectionName).documents().upsert(bookToDocument(book));
-            setLastSyncTime(Instant.now());
             log.info("Synced book to Typesense: id={}, title={}", book.getId(), book.getTitle());
         } catch (Exception e) {
             log.error("Async Typesense sync failed for book {}: {}", book.getId(), e.getMessage());
@@ -198,7 +200,6 @@ public class TypesenseService {
         try {
             String documentId = "book_" + bookId;
             client.collections(collectionName).documents(documentId).delete();
-            setLastSyncTime(Instant.now());
             log.info("Deleted book from Typesense: id={}", bookId);
         } catch (Exception e) {
             log.error("Async Typesense deletion failed for book {}: {}", bookId, e.getMessage());

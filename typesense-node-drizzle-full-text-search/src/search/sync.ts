@@ -2,7 +2,7 @@ import { db } from '../config/database';
 import { books, type Book } from '../db/schema';
 import { typesenseClient } from './client';
 import { BOOKS_COLLECTION_NAME } from './collections';
-import { eq, gt, isNull, and, isNotNull, desc } from 'drizzle-orm';
+import { eq, gt, isNull, and, desc } from 'drizzle-orm';
 
 export let lastSyncTime: Date = new Date(0);
 
@@ -124,8 +124,7 @@ export async function runIncrementalSync() {
         .from(books)
         .where(
           and(
-            gt(books.updatedAt, lastSyncTime),
-            isNotNull(books.deletedAt),
+            gt(books.deletedAt, lastSyncTime),
             gt(books.id, lastDeleteId)
           )
         )

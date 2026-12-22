@@ -55,16 +55,18 @@ func StartSyncWorker(ctx context.Context, cfg *SyncConfig) {
 		case <-ticker.C:
 			log.Printf("Running periodic sync...")
 			lastSyncTime := GetLastSyncTime()
-			if newSyncTime, err := SyncBooksToTypesense(workerCtx, lastSyncTime); err != nil {
+			newSyncTime, err := SyncBooksToTypesense(workerCtx, lastSyncTime)
+			if err != nil {
 				log.Printf("Periodic sync failed: %v", err)
-			} else {
-				SetLastSyncTime(newSyncTime)
+				continue
 			}
 			if cfg.EnableSoftDelete {
 				if err := handleSoftDeletes(workerCtx, lastSyncTime); err != nil {
 					log.Printf("Soft delete sync failed: %v", err)
+					continue
 				}
 			}
+			SetLastSyncTime(newSyncTime)
 		case <-workerCtx.Done():
 			log.Println("Sync worker stopped")
 			SetSyncWorkerRunning(false)
@@ -101,7 +103,6 @@ func handleSoftDeletes(ctx context.Context, lastSyncTime time.Time) error {
 		return err
 	}
 
-	SetLastSyncTime(time.Now())
 	return nil
 }
 
@@ -110,7 +111,6 @@ func SyncBookOnUpdate(ctx context.Context, book *models.Book) error {
 	if err := SyncSingleBookToTypesense(ctx, *book); err != nil {
 		return err
 	}
-	SetLastSyncTime(time.Now())
 	return nil
 }
 
@@ -119,6 +119,5 @@ func SyncBookDeletionOnDelete(ctx context.Context, bookID uint) error {
 	if err := SyncSingleBookDeletionToTypesense(ctx, bookID); err != nil {
 		return err
 	}
-	SetLastSyncTime(time.Now())
 	return nil
 }

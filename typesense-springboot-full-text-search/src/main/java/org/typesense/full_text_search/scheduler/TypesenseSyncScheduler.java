@@ -68,15 +68,10 @@ public class TypesenseSyncScheduler {
 
         try {
             Instant newSyncTime = typesenseService.syncBooksToTypesense(lastSyncTime);
+            typesenseService.syncSoftDeletesToTypesense(lastSyncTime);
             typesenseService.setLastSyncTime(newSyncTime);
         } catch (Exception e) {
             log.error("Periodic sync failed: {}", e.getMessage());
-        }
-
-        try {
-            typesenseService.syncSoftDeletesToTypesense(lastSyncTime);
-        } catch (Exception e) {
-            log.error("Soft delete sync failed: {}", e.getMessage());
         }
     }
 }
