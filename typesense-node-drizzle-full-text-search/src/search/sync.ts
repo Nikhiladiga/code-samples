@@ -2,7 +2,7 @@ import { db } from '../config/database';
 import { books, type Book } from '../db/schema';
 import { typesenseClient } from './client';
 import { BOOKS_COLLECTION_NAME } from './collections';
-import { eq, gt, isNull, and, desc } from 'drizzle-orm';
+import { and, gt, or } from 'drizzle-orm';
 
 export let lastSyncTime: Date = new Date(0);
 
@@ -18,170 +18,53 @@ const mapBookToTypesense = (b: Book) => ({
   ratings_count: b.ratingsCount || 0,
 });
 
-export async function runFullSync() {
-  console.log('Running full sync...');
+export function runFullSync() {
+  return syncBooks();
+}
+
+export function runIncrementalSync() {
+  return syncBooks(lastSyncTime);
+}
+
+async function syncBooks(since?: Date) {
+  const startedAt = new Date();
+  const label = since ? 'Incremental sync' : 'Full sync';
+  console.log(since ? `Running incremental sync since ${since.toISOString()}...` : 'Running full sync...');
+
+  const collection = typesenseClient.collections(BOOKS_COLLECTION_NAME);
   let lastId = 0;
-  let hasMore = true;
   let totalProcessed = 0;
 
-  while (hasMore) {
-    let fetchedBooks: Book[];
-    try {
-      fetchedBooks = await db.select()
-        .from(books)
-        .where(
-          and(
-            gt(books.id, lastId),
-            isNull(books.deletedAt)
-          )
-        )
-        .limit(BATCH_SIZE)
-        .orderBy(books.id);
-    } catch (err) {
-      console.error('Database error during full sync fetching:', err);
-      break;
+  const changes = since
+    ? or(gt(books.updatedAt, since), gt(books.deletedAt, since))
+    : undefined;
+
+  while (true) {
+    const page = await db.select()
+      .from(books)
+      .where(and(gt(books.id, lastId), changes))
+      .orderBy(books.id)
+      .limit(BATCH_SIZE);
+    if (page.length === 0) break;
+
+    const documents = page.filter(b => !b.deletedAt).map(mapBookToTypesense);
+    if (documents.length > 0) {
+      await collection.documents().import(documents, { action: 'upsert' });
     }
 
-    if (fetchedBooks.length === 0) {
-      hasMore = false;
-      break;
-    }
-
-    lastId = fetchedBooks[fetchedBooks.length - 1].id;
-    const documents = fetchedBooks.map(mapBookToTypesense);
-
-    try {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().import(documents, { action: 'upsert' });
-      totalProcessed += documents.length;
-      console.log(`Full sync: Processed ${totalProcessed} books.`);
-    } catch (err) {
-      console.error('Error importing documents during full sync', err);
-      break;
-    }
-  }
-
-  lastSyncTime = new Date();
-  console.log('Full sync completed.');
-}
-
-export async function runIncrementalSync() {
-  console.log(`Running incremental sync since ${lastSyncTime.toISOString()}...`);
-
-  // 1. Process newly created or updated books in batches
-  let lastUpsertId = 0;
-  let hasMoreUpserts = true;
-  let totalUpserted = 0;
-
-  while (hasMoreUpserts) {
-    let updatedBooks: Book[];
-    try {
-      updatedBooks = await db.select()
-        .from(books)
-        .where(
-          and(
-            gt(books.updatedAt, lastSyncTime),
-            isNull(books.deletedAt),
-            gt(books.id, lastUpsertId)
-          )
-        )
-        .limit(BATCH_SIZE)
-        .orderBy(books.id);
-    } catch (err) {
-      console.error('Database error during incremental sync upsert fetching:', err);
-      break;
-    }
-
-    if (updatedBooks.length === 0) {
-      hasMoreUpserts = false;
-      break;
-    }
-
-    lastUpsertId = updatedBooks[updatedBooks.length - 1].id;
-    const documents = updatedBooks.map(mapBookToTypesense);
-
-    try {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().import(documents, { action: 'upsert' });
-      totalUpserted += documents.length;
-    } catch (err) {
-      console.error('Error upserting documents in incremental sync', err);
-      break;
-    }
-  }
-
-  if (totalUpserted > 0) {
-    console.log(`Incremental sync: Upserted ${totalUpserted} books.`);
-  }
-
-  // 2. Process soft-deleted books in batches
-  let lastDeleteId = 0;
-  let hasMoreDeletes = true;
-  let totalDeleted = 0;
-
-  while (hasMoreDeletes) {
-    let deletedBooks: Book[];
-    try {
-      deletedBooks = await db.select()
-        .from(books)
-        .where(
-          and(
-            gt(books.deletedAt, lastSyncTime),
-            gt(books.id, lastDeleteId)
-          )
-        )
-        .limit(BATCH_SIZE)
-        .orderBy(books.id);
-    } catch (err) {
-      console.error('Database error during incremental sync delete fetching:', err);
-      break;
-    }
-
-    if (deletedBooks.length === 0) {
-      hasMoreDeletes = false;
-      break;
-    }
-
-    lastDeleteId = deletedBooks[deletedBooks.length - 1].id;
-    const ids = deletedBooks.map(b => b.id.toString());
-
-    try {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().delete({
-        filter_by: `id:=[${ids.join(',')}]`
+    const deletedIds = page.filter(b => b.deletedAt).map(b => b.id);
+    if (deletedIds.length > 0) {
+      await collection.documents().delete({
+        filter_by: `id:=[${deletedIds.join(',')}]`,
       });
-      totalDeleted += deletedBooks.length;
-    } catch (err) {
-      console.error('Error deleting documents in incremental sync', err);
-      break;
     }
+
+    lastId = page[page.length - 1].id;
+    totalProcessed += page.length;
+    console.log(`${label}: Processed ${totalProcessed} books.`);
   }
 
-  if (totalDeleted > 0) {
-    console.log(`Incremental sync: Deleted ${totalDeleted} books from Typesense.`);
-  }
-
-  lastSyncTime = new Date();
-  console.log('Incremental sync completed.');
-}
-
-export async function determineAndRunStartupSync() {
-  try {
-    const searchStats = await typesenseClient.collections(BOOKS_COLLECTION_NAME).retrieve();
-    const docCount = searchStats.num_documents;
-
-    if (docCount === 0) {
-      await runFullSync();
-    } else {
-      const latestBook = await db.select()
-        .from(books)
-        .orderBy(desc(books.updatedAt))
-        .limit(1);
-
-      if (latestBook.length > 0 && latestBook[0].updatedAt) {
-        lastSyncTime = latestBook[0].updatedAt;
-      }
-
-      await runIncrementalSync();
-    }
-  } catch (error) {
-    console.error('Error during startup sync:', error);
-  }
+  // Only advance after all pages succeed. Pick up concurrent writes on the next run.
+  lastSyncTime = startedAt;
+  console.log(`${label} completed.`);
 }

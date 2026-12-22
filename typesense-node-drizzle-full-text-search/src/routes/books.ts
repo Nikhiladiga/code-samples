@@ -32,7 +32,7 @@ const deleteBookFromTypesense = async (id: number) => {
   try {
     await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(id.toString()).delete();
   } catch (err) {
-    console.error(`Failed to delete book ${id} from Typesense`, err);
+    if ((err as { httpStatus?: number }).httpStatus !== 404) throw err;
   }
 };
 

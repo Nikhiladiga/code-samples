@@ -60,4 +60,4 @@ npx drizzle-kit push
 npm run dev
 ```
 
-The app will connect to PostgreSQL, initialize Typesense schemas, perform a startup sync (if needed), start the cron worker, and bind to `http://localhost:3002`.
+The app will connect to PostgreSQL, initialize Typesense schemas, run a paginated full sync on startup to pick up changes made while the app was offline, start the cron worker, and bind to `http://localhost:3002`.
