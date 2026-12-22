@@ -17,7 +17,7 @@ A conversational AI-powered movie search and recommendation chat assistant. Feat
 
 ## Prerequisites
 
-- **Python 3.13** installed (recommended). Requires Python 3.11, 3.12, or 3.13. Chainlit does not support Python 3.14 or later yet.
+- **Python 3.13** installed (recommended). Requires Python 3.11, 3.12, or 3.13. Chainlit 2.12.0 doesn't support Python 3.14 or later.
 - **Docker** (to run Typesense)
 - **OpenAI API Key**
 - **Movie of the Night API Key** (RapidAPI)
